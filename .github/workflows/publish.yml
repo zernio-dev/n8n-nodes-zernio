@@ -131,13 +131,23 @@ jobs:
         continue-on-error: true
         run: |
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
-          # Swap package name for backwards-compatible dual publish
-          node -e "const p=require('./package.json'); p.name='n8n-nodes-late'; require('fs').writeFileSync('package.json', JSON.stringify(p, null, 2)+'\n')"
+          # Keep the original package.json to restore after the dual publish
+          cp package.json package.json.zernio
+          # Swap package name for the deprecated backwards-compatible alias.
+          # n8n-nodes-late is the pre-rebrand name (Zernio was formerly Late).
+          node -e "const p=require('./package.json'); p.name='n8n-nodes-late'; p.description='DEPRECATED: Late is now Zernio. Install n8n-nodes-zernio instead. ' + p.description; require('fs').writeFileSync('package.json', JSON.stringify(p, null, 2)+'\n')"
           echo "Publishing n8n-nodes-late@$PACKAGE_VERSION to NPM..."
           npm publish --access public --provenance
           echo "✅ Successfully published n8n-nodes-late@$PACKAGE_VERSION to NPM"
-          # Restore original package name
-          node -e "const p=require('./package.json'); p.name='n8n-nodes-zernio'; require('fs').writeFileSync('package.json', JSON.stringify(p, null, 2)+'\n')"
+          # Restore original package.json
+          mv package.json.zernio package.json
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+
+      - name: Mark n8n-nodes-late as deprecated on NPM
+        continue-on-error: true
+        run: |
+          npm deprecate n8n-nodes-late "Late is now Zernio. This package is renamed to n8n-nodes-zernio: install n8n-nodes-zernio and replace the node in your workflows. https://www.npmjs.com/package/n8n-nodes-zernio"
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
@@ -187,7 +197,7 @@ jobs:
             npm install n8n-nodes-zernio@${packageVersion}
             \`\`\`
 
-            Or install via n8n Community Nodes panel using: \`n8n-nodes-zernio\` (or \`n8n-nodes-late\`)
+            Or install via n8n Community Nodes panel using: \`n8n-nodes-zernio\` (\`n8n-nodes-late\` is deprecated)
             `;
             
             // Update the release body to include publication info

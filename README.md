@@ -32,7 +32,7 @@ An n8n community node for the [Zernio API](https://zernio.com) - the professiona
 3. Click **Install** and restart n8n
 4. The Zernio node will appear in your node palette
 
-> **Note:** Also available as `n8n-nodes-late` for backwards compatibility.
+> **Note:** `n8n-nodes-late` is the deprecated pre-rebrand package name (Zernio was formerly Late). It is still published for existing installs but marked deprecated on npm. New installs should use `n8n-nodes-zernio`.
 
 ### From npm
 

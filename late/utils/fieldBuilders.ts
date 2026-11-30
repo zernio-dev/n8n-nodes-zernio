@@ -45,7 +45,7 @@ export function buildAccountSelectors(): INodeProperties[] {
         selectedPlatforms: [platform.value],
       },
     },
-    description: `Select the ${platform.name} accounts to post to. Make sure you have connected ${platform.name} accounts in your LATE profile.`,
+    description: `Select the ${platform.name} accounts to post to. Make sure you have connected ${platform.name} accounts in your Zernio profile.`,
     required: false,
   }));
 }

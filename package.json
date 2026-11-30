@@ -1,7 +1,7 @@
 {
   "name": "n8n-nodes-zernio",
   "version": "0.8.0",
-  "description": "n8n community node for Zernio API - Schedule and manage social media posts across 13 platforms: Twitter/X, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, and Snapchat",
+  "description": "n8n community node for Zernio, the unified API for social media posting, messaging, ads and conversions. Publish and schedule posts, answer DMs and comments, run ads and send conversion events across X/Twitter, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, Snapchat and more",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc && npm run copy-assets",
@@ -17,6 +17,11 @@
     "n8n",
     "zernio",
     "social-media",
+    "messaging",
+    "dms",
+    "inbox",
+    "ads",
+    "conversions",
     "api",
     "twitter",
     "instagram",

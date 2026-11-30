@@ -43,7 +43,7 @@ export async function handleApiErrorResponse(
   const statusCode = responseData?.statusCode;
   if (statusCode && statusCode >= 400) {
     const body = responseData.body;
-    let errorMessage = `LATE API Error (${statusCode})`;
+    let errorMessage = `Zernio API Error (${statusCode})`;
 
     if (typeof body === 'object' && body !== null) {
       if (body.error) errorMessage += `: ${body.error}`;
@@ -250,7 +250,7 @@ export async function postsCreatePreSend(
     throw new NodeOperationError(
       this.getNode(),
       'No valid accounts selected. Please select at least one account for each platform you want to post to. ' +
-      'If no accounts appear in the dropdown, make sure you have connected accounts in your LATE dashboard (https://zernio.com).',
+      'If no accounts appear in the dropdown, make sure you have connected accounts in your Zernio dashboard (https://zernio.com).',
     );
   }
 

@@ -58,7 +58,7 @@ export class Late implements INodeType {
     group: ["transform"],
     version: 1,
     description:
-      "Schedule and manage social media posts across multiple platforms with Zernio - supporting Twitter/X, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, and Snapchat",
+      "Zernio is the unified API for social media: publish and schedule posts, answer DMs and comments, run ads and send conversions across X/Twitter, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, Snapchat and more",
     subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
     defaults: {
       name: "Zernio",

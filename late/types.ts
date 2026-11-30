@@ -176,7 +176,7 @@ export const LATE_RESOURCES: LateResourceConfig[] = [
     name: "API Keys",
     value: "apiKeys",
     description:
-      "Manage API keys for programmatic access to the Late API",
+      "Manage API keys for programmatic access to the Zernio API",
   },
   {
     name: "Users",
