@@ -210,7 +210,7 @@ export const conversionsResource: LateResourceModule = {
           default: "",
           placeholder: "order_abc_123",
           description:
-            "Unique key that deduplicates the conversion, also sent as the Idempotency-Key header. Use the same ID as your pixel to avoid double counting. A random ID is generated when empty.",
+            "Unique key that deduplicates the conversion. Use the same ID as your pixel to avoid double counting. A random ID is generated when empty.",
         },
         {
           displayName: "Event Time",

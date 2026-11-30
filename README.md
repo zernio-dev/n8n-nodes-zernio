@@ -411,7 +411,7 @@ The **Conversions > Send Conversion** operation sends one conversion (a purchase
 
 - **Profile ID** and **Event Name** are required. Pick a standard name (Purchase, Lead, Complete Registration, Subscribe, Start Trial, Schedule, Contact) or **Custom**.
 - **User Data**: send plain values (email, phone, names, external ID, IP, user agent, click IDs such as fbc, fbp, gclid, ttclid, li_fat_id). Zernio hashes them for each platform; never hash them yourself.
-- **Event ID** deduplicates the conversion and is sent as the `Idempotency-Key` header. Map it from your source (an order ID, a lead ID) so re-runs are not double counted; a random ID is generated when empty. When you set it, set **Event Time** from your source too: the same key with a different body is rejected (422).
+- **Event ID** deduplicates the conversion. Map it from your source (an order ID, a lead ID) so re-runs and retries are not double counted; a random ID is generated when empty.
 - **Event Time** accepts unix seconds or an ISO 8601 date and defaults to now.
 - **Test Code** forwards each platform's test event code; test conversions are sent but not stored.
 

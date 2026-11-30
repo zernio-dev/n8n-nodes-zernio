@@ -573,12 +573,11 @@ export async function conversionsSendPreSend(
   const { eventId, eventTime, orderId, testCode, ...eventFields } = withoutEmptyValues(
     this.getNodeParameter("additionalFields", {}) as IDataObject
   );
-  const resolvedEventId = textOf(eventId) ?? randomUUID();
 
   const event: IDataObject = {
     eventName,
     eventTime: toUnixSeconds(this, eventTime),
-    eventId: resolvedEventId,
+    eventId: textOf(eventId) ?? randomUUID(),
     user: buildConversionUser(this.getNodeParameter("userData", {}) as IDataObject),
     ...eventFields,
   };
@@ -588,10 +587,6 @@ export async function conversionsSendPreSend(
     profileId: this.getNodeParameter("profileId"),
     events: [event],
     ...(testCode !== undefined ? { testCode: textOf(testCode) } : {}),
-  };
-  requestOptions.headers = {
-    ...requestOptions.headers,
-    "Idempotency-Key": resolvedEventId,
   };
 
   return requestOptions;
