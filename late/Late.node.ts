@@ -58,7 +58,7 @@ export class Late implements INodeType {
     group: ["transform"],
     version: 1,
     description:
-      "Zernio is the unified API for social media: publish and schedule posts, answer DMs and comments, run ads and send conversions across X/Twitter, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, Snapchat and more",
+      "Zernio is the unified API for social media posting, messaging, ads and conversions. This node publishes and schedules posts and manages media, accounts, profiles, queues, analytics and webhooks across X/Twitter, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, Snapchat and more",
     subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
     defaults: {
       name: "Zernio",
