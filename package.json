@@ -37,7 +37,8 @@
     "automation",
     "bulk-upload",
     "analytics",
-    "logs"
+    "logs",
+    "conversions"
   ],
   "author": {
     "name": "Zernio",

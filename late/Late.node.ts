@@ -35,6 +35,7 @@ import {
   apiKeysResource,
   usersResource,
   toolsResource,
+  conversionsResource,
 } from "./resources";
 
 export class Late implements INodeType {
@@ -58,7 +59,7 @@ export class Late implements INodeType {
     group: ["transform"],
     version: 1,
     description:
-      "Zernio is the unified API for social media posting, messaging, ads and conversions. This node publishes and schedules posts and manages media, accounts, profiles, queues, analytics and webhooks across X/Twitter, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, Snapchat and more",
+      "Zernio is the unified API for social media posting, messaging, ads and conversions. This node publishes and schedules posts and manages media, accounts, profiles, queues, analytics and webhooks across X/Twitter, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, Snapchat and more, and sends conversions to ad platforms",
     subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
     defaults: {
       name: "Zernio",
@@ -109,6 +110,7 @@ export class Late implements INodeType {
       apiKeys: apiKeysResource,
       users: usersResource,
       tools: toolsResource,
+      conversions: conversionsResource,
     }),
   };
 }

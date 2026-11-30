@@ -43,7 +43,9 @@ export type LateResource =
   | "invites"
   | "logs"
   | "apiKeys"
-  | "users"  | "tools";
+  | "users"
+  | "tools"
+  | "conversions";
 
 export const LATE_RESOURCES: LateResourceConfig[] = [
   {
@@ -188,6 +190,12 @@ export const LATE_RESOURCES: LateResourceConfig[] = [
     name: "Tools",
     value: "tools",
     description: "Manage tools",
+  },
+  {
+    name: "Conversions",
+    value: "conversions",
+    description:
+      "Send conversions (purchases, leads, sign-ups) to every ad platform destination saved for a profile",
   },
 ];
 
