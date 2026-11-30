@@ -1,4 +1,5 @@
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
+import type { IDataObject, IExecuteSingleFunctions, IHttpRequestOptions } from "n8n-workflow";
 import { NodeApiError, NodeOperationError } from "n8n-workflow";
 import { processParametersWithExpressions } from "./expressionProcessor";
 
@@ -506,6 +507,91 @@ export async function mediaUploadPreSend(
   requestOptions.headers = {
     ...requestOptions.headers,
     ...formData.getHeaders(),
+  };
+
+  return requestOptions;
+}
+
+const CLICK_ID_FIELDS = ["fbc", "fbp", "gclid", "ttclid", "li_fat_id"];
+
+// Expressions in string fields can resolve to numbers (an order ID, a phone), and the API only takes strings there.
+function textOf(value: unknown): string | undefined {
+  if (value === undefined || value === null) return undefined;
+  return String(value).trim() || undefined;
+}
+
+function withoutEmptyValues(fields: IDataObject): IDataObject {
+  return Object.fromEntries(Object.entries(fields).filter(([, value]) => textOf(value) !== undefined));
+}
+
+function buildConversionUser(userData: IDataObject): IDataObject {
+  const user: IDataObject = {};
+  const clickIds: IDataObject = {};
+  for (const [field, rawValue] of Object.entries(userData)) {
+    const value = textOf(rawValue);
+    if (value === undefined) continue;
+    if (CLICK_ID_FIELDS.includes(field)) clickIds[field] = value;
+    else user[field] = value;
+  }
+  if (Object.keys(clickIds).length > 0) user.clickIds = clickIds;
+  return user;
+}
+
+function toUnixSeconds(ctx: IExecuteSingleFunctions, rawEventTime: unknown): number {
+  const eventTime = textOf(rawEventTime);
+  if (eventTime === undefined) return Math.floor(Date.now() / 1000);
+  const numeric = Number(eventTime);
+  // Values past 1e11 can only be milliseconds (1e11 seconds is the year 5138).
+  if (Number.isFinite(numeric)) return Math.floor(numeric > 1e11 ? numeric / 1000 : numeric);
+  const parsed = Date.parse(eventTime);
+  if (Number.isNaN(parsed)) {
+    throw new NodeOperationError(
+      ctx.getNode(),
+      `Event Time "${eventTime}" is neither unix seconds nor an ISO 8601 date.`
+    );
+  }
+  return Math.floor(parsed / 1000);
+}
+
+/**
+ * Builds the POST /v1/events body for one conversion. User values are sent plain:
+ * the API hashes them per platform, so hashing here would break matching.
+ */
+export async function conversionsSendPreSend(
+  this: IExecuteSingleFunctions,
+  requestOptions: IHttpRequestOptions
+): Promise<IHttpRequestOptions> {
+  const selectedEventName = this.getNodeParameter("eventName") as string;
+  const eventName =
+    selectedEventName === "custom"
+      ? textOf(this.getNodeParameter("customEventName"))
+      : selectedEventName;
+  if (!eventName) {
+    throw new NodeOperationError(this.getNode(), "Custom Event Name is required.");
+  }
+
+  const { eventId, eventTime, orderId, testCode, ...eventFields } = withoutEmptyValues(
+    this.getNodeParameter("additionalFields", {}) as IDataObject
+  );
+  const resolvedEventId = textOf(eventId) ?? randomUUID();
+
+  const event: IDataObject = {
+    eventName,
+    eventTime: toUnixSeconds(this, eventTime),
+    eventId: resolvedEventId,
+    user: buildConversionUser(this.getNodeParameter("userData", {}) as IDataObject),
+    ...eventFields,
+  };
+  if (orderId !== undefined) event.platformData = { order_id: textOf(orderId) };
+
+  requestOptions.body = {
+    profileId: this.getNodeParameter("profileId"),
+    events: [event],
+    ...(testCode !== undefined ? { testCode: textOf(testCode) } : {}),
+  };
+  requestOptions.headers = {
+    ...requestOptions.headers,
+    "Idempotency-Key": resolvedEventId,
   };
 
   return requestOptions;

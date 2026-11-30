@@ -172,6 +172,9 @@ Create posts across multiple platforms:
 - **Test** - Send test webhook event
 - **Logs** - View webhook delivery history
 
+### Conversions
+- **Send Conversion** - Send a conversion to every ad platform destination saved for a profile
+
 ### Facebook Management
 - **List Pages** - Get available Facebook pages
 - **Select Page** - Connect specific page
@@ -401,6 +404,27 @@ Available webhook events:
 - `post.published` - Post published successfully
 - `post.failed` - Post failed to publish
 - `post.partial` - Post partially published (some platforms failed)
+
+### Send Conversions
+
+The **Conversions > Send Conversion** operation sends one conversion (a purchase, lead, sign-up...) to `POST /v1/events`. Zernio forwards it to every ad platform destination saved for the profile (Meta, Google Ads, TikTok, LinkedIn and more) and returns each destination's outcome. It needs the Ads add-on and at least one saved destination.
+
+- **Profile ID** and **Event Name** are required. Pick a standard name (Purchase, Lead, Complete Registration, Subscribe, Start Trial, Schedule, Contact) or **Custom**.
+- **User Data**: send plain values (email, phone, names, external ID, IP, user agent, click IDs such as fbc, fbp, gclid, ttclid, li_fat_id). Zernio hashes them for each platform; never hash them yourself.
+- **Event ID** deduplicates the conversion and is sent as the `Idempotency-Key` header. Map it from your source (an order ID, a lead ID) so re-runs are not double counted; a random ID is generated when empty. When you set it, set **Event Time** from your source too: the same key with a different body is rejected (422).
+- **Event Time** accepts unix seconds or an ISO 8601 date and defaults to now.
+- **Test Code** forwards each platform's test event code; test conversions are sent but not stored.
+
+```json
+{
+  "resource": "conversions",
+  "operation": "send",
+  "profileId": "507f1f77bcf86cd799439011",
+  "eventName": "Purchase",
+  "userData": { "email": "jane@example.com", "gclid": "Cj0KCQ..." },
+  "additionalFields": { "value": 49.9, "currency": "USD", "eventId": "order_1234" }
+}
+```
 
 ## Platform Requirements
 
