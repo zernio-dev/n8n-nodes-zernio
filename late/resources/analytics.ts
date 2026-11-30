@@ -303,7 +303,7 @@ export const analyticsResource: LateResourceModule = {
 			type: "options",
 			options: [
 				{ name: "All", value: "all" },
-				{ name: "Late (Posted via Zernio)", value: "late" },
+				{ name: "Posted via Zernio", value: "late" },
 				{ name: "External (Synced from Platform)", value: "external" },
 			],
 			default: "all",
