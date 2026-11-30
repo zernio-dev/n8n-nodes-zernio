@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.8.1] - 2026-11-30
+
+### Changes
+- chore: describe Zernio as the unified social API and deprecate n8n-nodes-late (#35)
+
+
 ## [0.8.0] - 2026-06-29
 
 ### Changes
