@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-zernio",
-  "version": "0.8.1",
+  "version": "0.9.0",
   "description": "n8n community node for Zernio, the unified API for social media posting, messaging, ads and conversions. Publish and schedule posts and manage media, accounts, profiles, queues, analytics and webhooks across X/Twitter, Instagram, Facebook, LinkedIn, TikTok, YouTube, Threads, Bluesky, Pinterest, Reddit, Telegram, Google Business, Snapchat and more",
   "main": "dist/index.js",
   "scripts": {

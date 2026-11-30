@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.9.0] - 2026-11-30
+
+### Changes
+- feat(conversions): Send Conversion action in the Zernio node (ZERNIO-2686) (#36)
+
+
 ## [0.8.1] - 2026-11-30
 
 ### Changes
