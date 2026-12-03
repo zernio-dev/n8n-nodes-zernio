@@ -40,6 +40,10 @@ jobs:
           node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
+      # npm Trusted Publishing (OIDC, needs id-token: write) requires npm >= 11.5.1
+      - name: Upgrade npm for trusted publishing
+        run: npm install -g npm@^11.5.1 && npm --version
+
       - name: Cache dependencies
         uses: actions/cache@v3
         with:
@@ -137,8 +141,6 @@ jobs:
 
           PACKAGE_VERSION=$(node -p "require('./package.json').version")
           echo "✅ Successfully published n8n-nodes-zernio@$PACKAGE_VERSION to NPM"
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       - name: Publish to NPM as n8n-nodes-late (backwards compat)
         continue-on-error: true
@@ -153,8 +155,6 @@ jobs:
           echo "Publishing n8n-nodes-late@$PACKAGE_VERSION to NPM..."
           npm publish --access public --provenance
           echo "✅ Successfully published n8n-nodes-late@$PACKAGE_VERSION to NPM"
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
       # npm deprecate needs a write token (NPM_TOKEN). npm Trusted Publishing
       # (OIDC) only authorizes `npm publish`, so keep a token for this step.
