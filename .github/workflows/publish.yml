@@ -2,7 +2,7 @@ name: Publish to NPM
 
 on:
   release:
-    types: [published, released, created]
+    types: [published]
   workflow_dispatch:
     inputs:
       version:
@@ -16,6 +16,12 @@ permissions:
   packages: write
   issues: write
   id-token: write
+
+# Releases and the auto-release "manual backup" dispatch can both fire for the
+# same version; run them one at a time so the second sees the first's publish.
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
 
 jobs:
   publish:
@@ -31,7 +37,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '24'
           registry-url: 'https://registry.npmjs.org'
 
       - name: Cache dependencies
@@ -55,8 +61,8 @@ jobs:
         run: |
           echo "Checking dist directory..."
           ls -la dist/
-          echo "Checking late node files..."
-          ls -la dist/late/
+          echo "Checking node files..."
+          ls -la dist/nodes/Zernio/ dist/nodes/Late/ dist/icons/
           echo "Checking credentials files..."
           ls -la dist/credentials/
 
@@ -116,9 +122,16 @@ jobs:
           echo "Verifying package contents before publish..."
           npm pack --dry-run
 
+      # Not continue-on-error: a failed publish (e.g. an expired NPM_TOKEN) must fail
+      # the run loudly. Until 0.9.1 this step swallowed E404 auth errors, so npm sat
+      # at 0.7.1 while every run reported success.
       - name: Publish to NPM as n8n-nodes-zernio
-        continue-on-error: true
         run: |
+          PACKAGE_VERSION=$(node -p "require('./package.json').version")
+          if [ "$(npm view n8n-nodes-zernio@$PACKAGE_VERSION version 2>/dev/null)" = "$PACKAGE_VERSION" ]; then
+            echo "n8n-nodes-zernio@$PACKAGE_VERSION is already on npm, skipping"
+            exit 0
+          fi
           echo "Publishing n8n-nodes-zernio to NPM..."
           npm publish --access public --provenance
 

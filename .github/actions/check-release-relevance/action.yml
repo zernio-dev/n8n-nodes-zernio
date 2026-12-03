@@ -34,7 +34,8 @@ runs:
         
         # Define patterns that should trigger releases
         RELEVANT_PATTERNS=(
-          "late/"
+          "nodes/"
+          "icons/"
           "credentials/"
           "package.json"
           "package-lock.json"

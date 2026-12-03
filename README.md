@@ -21,7 +21,7 @@ An n8n community node for the [Zernio API](https://zernio.com) - the professiona
 
 ## Version History
 
-- **1.0.0** - Initial release with comprehensive Zernio API integration
+See [CHANGELOG.md](CHANGELOG.md).
 
 ## Installation
 
@@ -60,6 +60,16 @@ npm run build
 1. Add a new credential in n8n
 2. Search for "Zernio API"
 3. Enter your API key from the Zernio dashboard
+
+## Upgrading from 0.9.x or earlier (formerly Late)
+
+Zernio was formerly called Late. Up to version 0.9.x this package registered the node under the internal type `late` and the credential under `lateApi`. From 0.10.0 the node is `Zernio` (type `n8n-nodes-zernio.zernio`) with the **Zernio API** credential (`zernioApi`).
+
+Existing workflows keep working without changes: the old node type is still registered as **Zernio (Legacy)** and the old credential as **Zernio Legacy API**. The legacy node is hidden from the nodes panel, so new workflows always get the current node. To move a workflow to the current node:
+
+1. Create a **Zernio API** credential with the same API key.
+2. Add a new **Zernio** node, pick the same resource and operation, and copy the parameters over.
+3. Remove the legacy node.
 
 ## Quick Start
 
@@ -487,6 +497,8 @@ npm run build
 npm run lint        # Check for issues
 npm run lintfix     # Fix automatically
 ```
+
+`npm run lint` uses the same ESLint rules as n8n's community node scanner (`npx @n8n/scan-community-package n8n-nodes-zernio`), so a clean lint means the package passes the verification scan. Releases are published from GitHub Actions with npm provenance, which n8n requires for community nodes.
 
 ## Support
 

@@ -26,7 +26,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: '20'  # ← Cambiado de 18 a 20
+          node-version: '24'
 
       - name: Check release relevance
         id: release_relevance
@@ -156,8 +156,8 @@ jobs:
             ISSUES="${ISSUES}- ❌ dist directory not found after build\n"
           fi
           
-          if [ ! -f "dist/late/Late.node.js" ]; then
-            ISSUES="${ISSUES}- ❌ Late.node.js not found in dist/late/\n"
+          if [ ! -f "dist/nodes/Zernio/Zernio.node.js" ] || [ ! -f "dist/nodes/Late/Late.node.js" ]; then
+            ISSUES="${ISSUES}- ❌ Zernio.node.js or legacy Late.node.js not found in dist/nodes/\n"
           fi
           
           # Check critical files
