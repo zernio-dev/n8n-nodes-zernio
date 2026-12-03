@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.10.0] - 2026-12-03
+
+### Changes
+- feat: rename the Late node to Zernio and pass n8n verification checks (#37)
+
+
 ## [0.9.0] - 2026-11-30
 
 ### Changes
