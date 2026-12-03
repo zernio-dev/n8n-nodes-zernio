@@ -5,10 +5,10 @@
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc && npm run copy-assets",
-    "copy-assets": "cp late/zernio-logo.svg dist/late/ && cp late/late-logo.svg dist/late/",
+    "copy-assets": "mkdir -p dist/icons && cp icons/*.svg dist/icons/",
     "dev": "tsc --watch",
-    "lint": "eslint --ext .ts .",
-    "lintfix": "eslint --ext .ts . --fix",
+    "lint": "eslint package.json \"nodes/**/*.ts\" \"credentials/**/*.ts\"",
+    "lintfix": "eslint package.json \"nodes/**/*.ts\" \"credentials/**/*.ts\" --fix",
     "test": "echo \"Error: no test specified\" && exit 1",
     "prepack": "npm run build && npm run lint"
   },
@@ -49,33 +49,35 @@
   "homepage": "https://github.com/zernio-dev/n8n-nodes-zernio#readme",
   "repository": {
     "type": "git",
-    "url": "https://github.com/zernio-dev/n8n-nodes-zernio.git"
+    "url": "git+https://github.com/zernio-dev/n8n-nodes-zernio.git"
   },
   "bugs": {
     "url": "https://github.com/zernio-dev/n8n-nodes-zernio/issues"
   },
   "n8n": {
     "n8nNodesApiVersion": 1,
+    "strict": true,
     "credentials": [
-      "dist/credentials/LateNode.credentials.js"
+      "dist/credentials/ZernioApi.credentials.js",
+      "dist/credentials/LateApi.credentials.js"
     ],
     "nodes": [
-      "dist/late/Late.node.js"
+      "dist/nodes/Zernio/Zernio.node.js",
+      "dist/nodes/Late/Late.node.js"
     ]
   },
   "files": [
     "dist"
   ],
-  "dependencies": {},
   "peerDependencies": {
     "n8n-workflow": "*"
   },
   "devDependencies": {
-    "typescript": "^5.0.0",
+    "@n8n/eslint-plugin-community-nodes": "^1.5.0",
     "@types/node": "^18.0.0",
-    "eslint": "^8.0.0",
-    "@typescript-eslint/eslint-plugin": "^6.0.0",
-    "@typescript-eslint/parser": "^6.0.0",
-    "eslint-plugin-n8n-nodes-base": "^1.0.0"
+    "@typescript-eslint/parser": "^8.74.0",
+    "eslint": "^9.29.0",
+    "eslint-plugin-n8n-nodes-base": "^2.0.0",
+    "typescript": "^5.0.0"
   }
 }

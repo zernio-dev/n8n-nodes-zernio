@@ -4,7 +4,8 @@ on:
   push:
     branches: [master, main]
     paths:
-      - 'late/**'
+      - 'nodes/**'
+      - 'icons/**'
       - 'credentials/**'
       - 'package.json'
       - 'package-lock.json'
@@ -249,7 +250,7 @@ jobs:
 
             ### Installation
             \`\`\`bash
-            npm install n8n-nodes-late@${newVersion}
+            npm install n8n-nodes-zernio@${newVersion}
             \`\`\`
 
             Or install via n8n Community Nodes panel.
@@ -369,4 +370,4 @@ jobs:
           echo "- ✅ GitHub release created" >> $GITHUB_STEP_SUMMARY
           echo "- 🔄 NPM publication workflow triggered (release event + manual dispatch)" >> $GITHUB_STEP_SUMMARY
           echo "- 📋 Monitor: [Actions](https://github.com/${{ github.repository }}/actions)" >> $GITHUB_STEP_SUMMARY
-          echo "- 📦 Verify: [NPM Package](https://www.npmjs.com/package/n8n-nodes-late)" >> $GITHUB_STEP_SUMMARY
+          echo "- 📦 Verify: [NPM Package](https://www.npmjs.com/package/n8n-nodes-zernio)" >> $GITHUB_STEP_SUMMARY
