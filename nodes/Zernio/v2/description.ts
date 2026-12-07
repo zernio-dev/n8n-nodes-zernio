@@ -1,4 +1,10 @@
-import type { INodeProperties, INodePropertyOptions, INodeTypeDescription } from "n8n-workflow";
+import type {
+  IHttpRequestMethods,
+  IN8nRequestOperationPaginationGeneric,
+  INodeProperties,
+  INodePropertyOptions,
+  INodeTypeDescription,
+} from "n8n-workflow";
 import { applyRawRequest, mergeAdditionalBody, setIdempotencyKey, throwV2Error } from "./hooks";
 import type { V2Field, V2Operation } from "./operations";
 import { V2_OPERATIONS, V2_RESOURCES } from "./operations";
@@ -59,6 +65,10 @@ function fieldProperty(field: V2Field, displayOptions?: INodeProperties["display
   return property;
 }
 
+const NEXT_PAGE_REQUEST = {
+  qs: "={{ Object.assign({}, $request.qs, $response.body && $response.body.pagination && $response.body.pagination.nextCursor ? { cursor: $response.body.pagination.nextCursor } : {}) }}",
+} as unknown as IN8nRequestOperationPaginationGeneric["properties"]["request"];
+
 function operationRouting(op: V2Operation): INodePropertyOptions["routing"] {
   const preSend = [setIdempotencyKey, ...(op.jsonBody ? [mergeAdditionalBody] : [])];
   const routing: INodePropertyOptions["routing"] = {
@@ -73,7 +83,7 @@ function operationRouting(op: V2Operation): INodePropertyOptions["routing"] {
         type: "generic",
         properties: {
           continue: "={{ !!$response.body && !!$response.body.pagination && $response.body.pagination.hasMore === true && !!$response.body.pagination.nextCursor }}",
-          request: { qs: "={{ Object.assign({}, $request.qs, $response.body && $response.body.pagination && $response.body.pagination.nextCursor ? { cursor: $response.body.pagination.nextCursor } : {}) }}" },
+          request: NEXT_PAGE_REQUEST,
         },
       },
     };
@@ -183,7 +193,7 @@ const rawRequestProperties: INodeProperties[] = [
         value: "call",
         action: "Call any API v2 operation",
         routing: {
-          request: { method: '={{ $parameter.method }}', url: "={{ $parameter.path }}", ignoreHttpStatusErrors: true },
+          request: { method: '={{ $parameter.method }}' as IHttpRequestMethods, url: "={{ $parameter.path }}", ignoreHttpStatusErrors: true },
           send: { preSend: [applyRawRequest, setIdempotencyKey] },
           output: { postReceive: [throwV2Error] },
         },
