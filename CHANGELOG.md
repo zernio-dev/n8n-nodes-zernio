@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.11.0] - 2026-12-07
+
+### Changes
+- feat: node version 2 on the Zernio API v2 (#39)
+- ci: publish via npm Trusted Publishing (OIDC) instead of NPM_TOKEN (#38)
+
+
 ## [0.10.0] - 2026-12-03
 
 ### Changes
