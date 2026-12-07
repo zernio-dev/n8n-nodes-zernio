@@ -11,12 +11,13 @@ on:
 
 permissions:
   contents: read
-  issues: write
 
 jobs:
   drift:
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    outputs:
+      drift: ${{ steps.check.outputs.drift }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,17 +26,39 @@ jobs:
           node-version: '24'
 
       - name: Compare the v2 node operations with the live spec
+        id: check
         shell: bash
-        run: node --no-warnings scripts/check-v2-drift.mjs | tee drift.txt
+        run: |
+          set +e
+          node --no-warnings scripts/check-v2-drift.mjs | tee drift.txt
+          status=${PIPESTATUS[0]}
+          set -e
+          if [ "$status" -eq 1 ]; then
+            {
+              echo "drift<<DRIFT_EOF"
+              grep '^- ' drift.txt
+              echo "DRIFT_EOF"
+            } >> "$GITHUB_OUTPUT"
+          fi
+          exit "$status"
 
-      - name: Open an issue on drift
-        if: failure() && github.event_name != 'pull_request'
+  report:
+    needs: drift
+    if: failure() && needs.drift.outputs.drift != '' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or update the drift issue
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          DRIFT: ${{ needs.drift.outputs.drift }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           title="The v2 node no longer matches the API v2 spec"
-          body="$(printf '%s\n\n%s\n' "$(grep '^- ' drift.txt)" "Run: $RUN_URL")"
+          body="$(printf '%s\n\nRun: %s\n' "$DRIFT" "$RUN_URL")"
           number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
           if [ -n "$number" ]; then
             gh issue comment "$number" --body "$body"
