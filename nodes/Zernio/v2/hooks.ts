@@ -6,7 +6,7 @@ import type {
   INodeExecutionData,
   JsonObject,
 } from "n8n-workflow";
-import { NodeApiError } from "n8n-workflow";
+import { NodeApiError, NodeOperationError } from "n8n-workflow";
 
 interface V2ErrorBody {
   error?: { code?: string; message?: string; requestId?: string; issues?: Array<{ path: string; message: string }> };
@@ -15,8 +15,15 @@ interface V2ErrorBody {
 function parseJsonParameter(context: IExecuteSingleFunctions, name: string): IDataObject {
   const raw = context.getNodeParameter(name, "{}") as string | IDataObject;
   if (typeof raw !== "string") return raw;
-  return raw.trim() ? (JSON.parse(raw) as IDataObject) : {};
+  if (!raw.trim()) return {};
+  try {
+    return JSON.parse(raw) as IDataObject;
+  } catch {
+    throw new NodeOperationError(context.getNode(), `The "${name}" parameter is not valid JSON`);
+  }
 }
+
+const ABSOLUTE_URL = /^([a-z][a-z\d+\-.]*:)?\/\//i;
 
 export async function setIdempotencyKey(
   this: IExecuteSingleFunctions,
@@ -42,6 +49,9 @@ export async function applyRawRequest(
   this: IExecuteSingleFunctions,
   requestOptions: IHttpRequestOptions,
 ): Promise<IHttpRequestOptions> {
+  if (ABSOLUTE_URL.test(requestOptions.url.trim())) {
+    throw new NodeOperationError(this.getNode(), "Path must be relative to https://api.zernio.com/v2, e.g. /posts");
+  }
   requestOptions.qs = parseJsonParameter(this, "query");
   if (requestOptions.method !== "GET") requestOptions.body = parseJsonParameter(this, "body");
   return requestOptions;

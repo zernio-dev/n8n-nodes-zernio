@@ -14,6 +14,9 @@ export const zernioV2RequestDefaults: INodeTypeDescription["requestDefaults"] = 
   },
 };
 
+const IDEMPOTENCY_KEY_DESCRIPTION =
+  "A retry with the same key returns the first result. Give each input item its own key (e.g. an expression on the item), since one key on several items replays or refuses them. Leave empty to send a new key on every run.";
+
 const show = (resource: string, operation: string) => ({ show: { resource: [resource], operation: [operation] } });
 
 function urlOf(op: V2Operation): string {
@@ -24,6 +27,7 @@ function urlOf(op: V2Operation): string {
 function sendValue(field: V2Field): string | undefined {
   if (field.kind === "json") return '={{ typeof $value === "string" ? JSON.parse($value) : $value }}';
   if (field.kind === "list") return '={{ String($value).split(",").map((s) => s.trim()).filter(Boolean) }}';
+  if (field.kind === "dateTime") return "={{ DateTime.fromISO(String($value)).toISO() }}";
   return undefined;
 }
 
@@ -68,7 +72,7 @@ function operationRouting(op: V2Operation): INodePropertyOptions["routing"] {
       pagination: {
         type: "generic",
         properties: {
-          continue: "={{ !!$response.body && !!$response.body.pagination && $response.body.pagination.hasMore === true }}",
+          continue: "={{ !!$response.body && !!$response.body.pagination && $response.body.pagination.hasMore === true && !!$response.body.pagination.nextCursor }}",
           request: { qs: "={{ Object.assign({}, $request.qs, $response.body && $response.body.pagination && $response.body.pagination.nextCursor ? { cursor: $response.body.pagination.nextCursor } : {}) }}" },
         },
       },
@@ -144,12 +148,13 @@ function writeFields(op: V2Operation): INodeProperties[] {
       displayOptions: show(op.resource, op.value),
     });
   }
+  if (!op.idempotent) return fields;
   fields.push({
     displayName: "Idempotency Key",
     name: "idempotencyKey",
     type: "string",
     default: "",
-    description: "A retry with the same key returns the first result. Leave empty to send a new key on every run.",
+    description: IDEMPOTENCY_KEY_DESCRIPTION,
     displayOptions: show(op.resource, op.value),
   });
   return fields;
@@ -223,7 +228,7 @@ const rawRequestProperties: INodeProperties[] = [
     name: "idempotencyKey",
     type: "string",
     default: "",
-    description: "A retry with the same key returns the first result. Leave empty to send a new key on every run.",
+    description: IDEMPOTENCY_KEY_DESCRIPTION,
     displayOptions: { show: { resource: ["request"], operation: ["call"], method: ["POST", "PATCH", "PUT", "DELETE"] } },
   },
 ];

@@ -7,7 +7,6 @@ export interface V2Field {
   in: "path" | "query" | "body";
   required?: boolean;
   description?: string;
-  options?: string[];
 }
 
 export interface V2Operation {
@@ -20,6 +19,7 @@ export interface V2Operation {
   fields: V2Field[];
   paged?: boolean;
   jsonBody?: boolean;
+  idempotent?: boolean;
 }
 
 const path = (name: string, displayName: string): V2Field => ({ name, displayName, kind: "string", in: "path", required: true });
@@ -51,11 +51,11 @@ export const V2_RESOURCES = [
 ];
 
 export const V2_OPERATIONS: V2Operation[] = [
-  { resource: "post", value: "create", name: "Create", action: "Create a post", method: "POST", path: "/posts", jsonBody: true, fields: POST_BODY },
+  { resource: "post", value: "create", name: "Create", action: "Create a post", method: "POST", path: "/posts", jsonBody: true, idempotent: true, fields: POST_BODY },
   { resource: "post", value: "validate", name: "Validate", action: "Validate a post without creating it", method: "POST", path: "/posts/validations", jsonBody: true, fields: POST_BODY },
   {
     resource: "post", value: "list", name: "List", action: "List posts", method: "GET", path: "/posts", paged: true,
-    fields: [query("status", "Status"), query("profileId", "Profile ID"), query("accountId", "Account ID"), query("fromDate", "From Date"), query("toDate", "To Date"), query("externalId", "External ID")],
+    fields: [query("status", "Status"), query("profileId", "Profile ID"), query("accountId", "Account ID"), query("fromDate", "From Date"), query("toDate", "To Date")],
   },
   { resource: "post", value: "get", name: "Get", action: "Get a post", method: "GET", path: "/posts/{postId}", fields: [path("postId", "Post ID")] },
   { resource: "post", value: "update", name: "Update", action: "Update a post", method: "PATCH", path: "/posts/{postId}", jsonBody: true, fields: [path("postId", "Post ID"), ...POST_BODY.filter((f) => f.name !== "profileId")] },
@@ -70,22 +70,22 @@ export const V2_OPERATIONS: V2Operation[] = [
   { resource: "profile", value: "list", name: "List", action: "List profiles", method: "GET", path: "/profiles", paged: true, fields: [query("name", "Name"), query("externalId", "External ID")] },
   { resource: "profile", value: "get", name: "Get", action: "Get a profile", method: "GET", path: "/profiles/{profileId}", fields: [path("profileId", "Profile ID")] },
   {
-    resource: "profile", value: "create", name: "Create", action: "Create a profile", method: "POST", path: "/profiles", jsonBody: true,
+    resource: "profile", value: "create", name: "Create", action: "Create a profile", method: "POST", path: "/profiles", jsonBody: true, idempotent: true,
     fields: [body("name", "Name", "string", { required: true }), body("description", "Description"), body("color", "Color"), body("timezone", "Timezone"), body("externalId", "External ID")],
   },
   {
     resource: "profile", value: "update", name: "Update", action: "Update a profile", method: "PATCH", path: "/profiles/{profileId}", jsonBody: true,
     fields: [path("profileId", "Profile ID"), body("name", "Name"), body("description", "Description"), body("color", "Color"), body("timezone", "Timezone"), body("isDefault", "Is Default", "boolean")],
   },
-  { resource: "profile", value: "delete", name: "Delete", action: "Delete a profile", method: "DELETE", path: "/profiles/{profileId}", fields: [path("profileId", "Profile ID")] },
+  { resource: "profile", value: "delete", name: "Delete", action: "Delete a profile", method: "DELETE", path: "/profiles/{profileId}", idempotent: true, fields: [path("profileId", "Profile ID")] },
 
   {
     resource: "conversation", value: "list", name: "List", action: "List conversations", method: "GET", path: "/conversations", paged: true,
-    fields: [query("accountId", "Account ID"), query("profileId", "Profile ID"), query("platform", "Platform"), query("status", "Status"), query("unread", "Unread Only", "boolean")],
+    fields: [query("accountId", "Account ID"), query("profileId", "Profile ID"), query("platform", "Platform"), query("status", "Status")],
   },
   { resource: "conversation", value: "listMessages", name: "List Messages", action: "List the messages of a conversation", method: "GET", path: "/conversations/{conversationId}/messages", paged: true, fields: [path("conversationId", "Conversation ID")] },
   {
-    resource: "conversation", value: "sendMessage", name: "Send Message", action: "Send a message", method: "POST", path: "/messages", jsonBody: true,
+    resource: "conversation", value: "sendMessage", name: "Send Message", action: "Send a message", method: "POST", path: "/messages", jsonBody: true, idempotent: true,
     fields: [
       body("conversationId", "Conversation ID", "string", { description: "Reply in an existing conversation" }),
       body("accountId", "Account ID", "string", { description: "With To: the account that sends" }),
@@ -104,7 +104,7 @@ export const V2_OPERATIONS: V2Operation[] = [
     fields: [query("accountId", "Account ID"), query("postId", "Post ID")],
   },
   {
-    resource: "comment", value: "reply", name: "Reply", action: "Reply to a comment", method: "POST", path: "/comments/{commentId}/replies", jsonBody: true,
+    resource: "comment", value: "reply", name: "Reply", action: "Reply to a comment", method: "POST", path: "/comments/{commentId}/replies", jsonBody: true, idempotent: true,
     fields: [path("commentId", "Comment ID"), body("text", "Text", "string", { required: true })],
   },
 
@@ -120,7 +120,7 @@ export const V2_OPERATIONS: V2Operation[] = [
   { resource: "webhook", value: "list", name: "List", action: "List webhooks", method: "GET", path: "/webhooks", paged: true, fields: [] },
   { resource: "webhook", value: "get", name: "Get", action: "Get a webhook", method: "GET", path: "/webhooks/{webhookId}", fields: [path("webhookId", "Webhook ID")] },
   {
-    resource: "webhook", value: "create", name: "Create", action: "Create a webhook", method: "POST", path: "/webhooks", jsonBody: true,
+    resource: "webhook", value: "create", name: "Create", action: "Create a webhook", method: "POST", path: "/webhooks", jsonBody: true, idempotent: true,
     fields: [body("name", "Name", "string", { required: true }), body("url", "URL", "string", { required: true }), body("events", "Events", "list", { required: true, description: "Comma-separated event names, e.g. post.published" }), body("isActive", "Is Active", "boolean")],
   },
   {
