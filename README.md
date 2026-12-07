@@ -118,7 +118,18 @@ Create posts across multiple platforms:
 }
 ```
 
-## Supported Operations
+## API v2 (node version 2)
+
+New Zernio nodes use node version 2, which calls the [Zernio API v2](https://docs.zernio.com) at `https://api.zernio.com/v2`. Workflows saved before this release keep node version 1 (API v1, unchanged), so nothing breaks; the v1 API is supported until March 7, 2027. To move a workflow, add a new Zernio node (version 2) and copy its fields.
+
+Version 2 resources: Post (create, validate, list, get, update, delete, retry), Account (list, get, health), Profile, Conversation (list, messages, send message), Comment (commented posts, comments, reply), Metric (post and account metrics), Webhook, Media (validate), Job (get), and **API Request**, which calls any v2 operation by method and path.
+
+- List operations take **Return All** (follows `pagination.nextCursor`) or **Limit** (up to 100) and output one item per row.
+- Writes send an `Idempotency-Key`. On the operations that honour it (Post create, Profile create and delete, Send Message, Comment reply, Webhook create, and API Request), set **Idempotency Key** to make a retry return the first result; give each input item its own key.
+- Fields not shown in the form go in **Additional Body (JSON)**.
+- A v2 error stops the node with the API's message, and its `code`, issues and `requestId` in the description.
+
+## Supported Operations (node version 1)
 
 ### Profiles
 - **List** - Get all profiles

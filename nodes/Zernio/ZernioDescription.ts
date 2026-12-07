@@ -45,6 +45,7 @@ export const zernioRequestDefaults: INodeTypeDescription["requestDefaults"] = {
   headers: {
     Accept: "application/json",
     "Content-Type": "application/json",
+    "User-Agent": "n8n-nodes-zernio (node v1)",
   },
 };
 
