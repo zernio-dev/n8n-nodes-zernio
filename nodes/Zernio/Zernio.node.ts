@@ -1,36 +1,23 @@
-import type { INodeType, INodeTypeDescription } from "n8n-workflow";
-import { NodeConnectionTypes } from "n8n-workflow";
-import {
-  buildZernioLoadOptions,
-  ZERNIO_NODE_DESCRIPTION,
-  zernioProperties,
-  zernioRequestDefaults,
-} from "./ZernioDescription";
+import type { INodeTypeBaseDescription, IVersionedNodeType } from "n8n-workflow";
+import { VersionedNodeType } from "n8n-workflow";
+import { ZERNIO_NODE_DESCRIPTION } from "./ZernioDescription";
+import { ZernioV1 } from "./v1/ZernioV1";
+import { ZernioV2 } from "./v2/ZernioV2";
 
-export class Zernio implements INodeType {
-  methods = buildZernioLoadOptions("zernioApi");
-
-  description: INodeTypeDescription = {
-    displayName: "Zernio",
-    name: "zernio",
-    icon: { light: "file:../../icons/zernio.svg", dark: "file:../../icons/zernio.svg" },
-    group: ["transform"],
-    version: 1,
-    description: ZERNIO_NODE_DESCRIPTION,
-    subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
-    defaults: {
-      name: "Zernio",
-    },
-    usableAsTool: true,
-    inputs: [NodeConnectionTypes.Main],
-    outputs: [NodeConnectionTypes.Main],
-    credentials: [
-      {
-        name: "zernioApi",
-        required: true,
-      },
-    ],
-    requestDefaults: zernioRequestDefaults,
-    properties: zernioProperties,
-  };
+export class Zernio extends VersionedNodeType {
+  constructor() {
+    const baseDescription: INodeTypeBaseDescription = {
+      displayName: "Zernio",
+      name: "zernio",
+      icon: { light: "file:../../icons/zernio.svg", dark: "file:../../icons/zernio.svg" },
+      group: ["transform"],
+      description: ZERNIO_NODE_DESCRIPTION,
+      defaultVersion: 2,
+    };
+    const nodeVersions: IVersionedNodeType["nodeVersions"] = {
+      1: new ZernioV1(baseDescription),
+      2: new ZernioV2(baseDescription),
+    };
+    super(nodeVersions, baseDescription);
+  }
 }
