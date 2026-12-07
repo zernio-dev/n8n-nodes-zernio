@@ -1,0 +1,44 @@
+name: API v2 drift
+
+on:
+  schedule:
+    - cron: '41 6 * * *'
+  pull_request:
+    paths:
+      - 'nodes/Zernio/v2/**'
+      - 'scripts/check-v2-drift.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Compare the v2 node operations with the live spec
+        shell: bash
+        run: node --no-warnings scripts/check-v2-drift.mjs | tee drift.txt
+
+      - name: Open an issue on drift
+        if: failure() && github.event_name != 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          title="The v2 node no longer matches the API v2 spec"
+          body="$(printf '%s\n\n%s\n' "$(grep '^- ' drift.txt)" "Run: $RUN_URL")"
+          number=$(gh issue list --state open --search "\"$title\" in:title" --json number --jq '.[0].number')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body "$body"
+          else
+            gh issue create --title "$title" --body "$body"
+          fi
