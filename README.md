@@ -49,83 +49,70 @@ npm install
 npm run build
 ```
 
-## Prerequisites
-
-1. **Zernio Account**: Sign up at [zernio.com](https://zernio.com)
-2. **API Key**: Generate an API key from your Zernio dashboard
-3. **Social Accounts**: Connect your social media accounts to Zernio profiles
-
 ## Credentials Setup
 
-1. Add a new credential in n8n
-2. Search for "Zernio API"
-3. Enter your API key from the Zernio dashboard
+In a new **Zernio** node, open **Credential** and select a saved **Zernio API** or **Zernio Legacy API** entry.
 
-## Upgrading from 0.9.x or earlier (formerly Late)
+If you're new to Zernio, [create an account](https://zernio.com), generate an API key in the dashboard and use it to create a **Zernio API** credential in n8n.
 
-Zernio was formerly called Late. Up to version 0.9.x this package registered the node under the internal type `late` and the credential under `lateApi`. From 0.10.0 the node is `Zernio` (type `n8n-nodes-zernio.zernio`) with the **Zernio API** credential (`zernioApi`).
+## Upgrading from Late
 
-Existing workflows keep working without changes: the old node type is still registered as **Zernio (Legacy)** and the old credential as **Zernio Legacy API**. The legacy node is hidden from the nodes panel, so new workflows always get the current node. To move a workflow to the current node:
+Update the package you already have to 0.11.1 or later. An in-place update keeps its original name (`n8n-nodes-late` or `n8n-nodes-zernio`). Saved **Zernio (Legacy)** nodes stay in your workflows. Only **Zernio** appears in the node picker.
 
-1. Create a **Zernio API** credential with the same API key.
-2. Add a new **Zernio** node, pick the same resource and operation, and copy the parameters over.
-3. Remove the legacy node.
+Replacing a legacy node with v3 is optional.
 
-## Quick Start
+1. Add a **Zernio** node. Under **Credential**, select your saved **Zernio Legacy API** entry to reuse the same key.
+2. Choose the matching operation and check how each input and output field maps to the new node. For example, an expression that reads `_id` in API v1 should read `id` in API v2.
+3. Test the new node and check what the next step receives before removing the v1 node.
 
-### 1. Create a Profile
+## Quick Start (node v3)
 
-Profiles organize your social media accounts by brand, client, or purpose.
+Run each example separately. In a **Zernio** node, choose the **Resource** first, then the **Operation**.
 
-```json
-{
-  "resource": "profiles",
-  "operation": "create",
-  "name": "Personal Brand",
-  "description": "My personal social media accounts",
-  "color": "#4ade80"
-}
-```
+### 1. Create a profile
 
-### 2. Connect Social Accounts
+Choose **Profile → Create** and enter a **Name**, such as `Studio`. Run the node to create a profile for your social accounts.
 
-Connect your social media platforms to the profile:
+### 2. Find a connected account
+
+Connect a social account to the profile in the [Zernio dashboard](https://zernio.com/dashboard). Node v3 has no **Connect** resource. In n8n, run **Account → List** and find the account’s `platform` and `id`.
+
+### 3. Schedule a post
+
+Choose **Post → Create**. Under **Fields**, add **Content** for the post text and **Scheduled For** for a future date and time.
+
+Add **Platforms (JSON)** and paste this example. Replace `linkedin` with the account’s `platform` and `your-id` with its `id` from step 2.
 
 ```json
-{
-  "resource": "connect",
-  "operation": "connect",
-  "platform": "twitter",
-  "profileId": "profile_123_abc"
-}
+[
+  {
+    "platform": "linkedin",
+    "accountId": "your-id"
+  }
+]
 ```
 
-### 3. Schedule a Post
+Check the account and time, then run the node once to schedule the post.
 
-Create posts across multiple platforms:
+## Node versions and API v2
 
-```json
-{
-  "resource": "posts",
-  "operation": "create",
-  "content": "Hello, world! #automation",
-  "platforms": [
-    {"platform": "twitter", "accountId": "twitter_account_123"},
-    {"platform": "linkedin", "accountId": "linkedin_account_456"}
-  ],
-  "scheduledFor": "2024-01-15T16:00:00",
-  "timezone": "America/New_York"
-}
-```
+- **New nodes** default to **v3** and use [Zernio API v2](https://docs.zernio.com) at `https://api.zernio.com/v2`.
+- **Saved v2 nodes** stay on v2 and use API v2.
+- **Saved v1 nodes**, including **Zernio (Legacy)**, stay on v1 and use API v1. [API v1 support](https://docs.zernio.com/resources/migrations/migrating-from-v1) ends March 7, 2027.
 
-## API v2 (node version 2)
+Node v2 and v3 share the same resources. In workflow JSON, use singular names such as `profile`, `account` and `post`.
 
-New Zernio nodes use node version 2, which calls the [Zernio API v2](https://docs.zernio.com) at `https://api.zernio.com/v2`. Workflows saved before this release keep node version 1 (API v1, unchanged), so nothing breaks; the v1 API is supported until March 7, 2027. To move a workflow, add a new Zernio node (version 2) and copy its fields.
+- **Post** supports Create, Validate, List, Get, Update, Delete and Retry.
+- **Profile** groups social accounts. **Account** lists connected accounts and checks their health.
+- **Conversation** lets you read and send messages. **Comment** lists posts with comments, reads comments and posts replies.
+- **Metric** retrieves post and account metrics. **Webhook** manages webhook endpoints.
+- **Media** validates a media URL. **Job** checks the status of a background task.
+- **API Request** calls a v2 operation by method and path.
 
-Version 2 resources: Post (create, validate, list, get, update, delete, retry), Account (list, get, health), Profile, Conversation (list, messages, send message), Comment (commented posts, comments, reply), Metric (post and account metrics), Webhook, Media (validate), Job (get), and **API Request**, which calls any v2 operation by method and path.
+### Working with API v2
 
 - List operations take **Return All** (follows `pagination.nextCursor`) or **Limit** (up to 100) and output one item per row.
-- Writes send an `Idempotency-Key`. On the operations that honour it (Post create, Profile create and delete, Send Message, Comment reply, Webhook create, and API Request), set **Idempotency Key** to make a retry return the first result; give each input item its own key.
+- Writes send an `Idempotency-Key`. On the operations that honour it (Post create, Profile create and delete, Send Message, Comment reply, Webhook create, and API Request), set **Idempotency Key** to make a retry return the first result. Give each input item its own key.
 - Fields not shown in the form go in **Additional Body (JSON)**.
 - A v2 error stops the node with the API's message, and its `code`, issues and `requestId` in the description.
 
@@ -255,7 +242,7 @@ Version 2 resources: Post (create, validate, list, get, update, delete, retry), 
 - **List** - Get publishing logs with filters
 - **Get** - Get specific log entry
 
-## Advanced Features
+## Advanced Features (node v1)
 
 ### Platform-Specific Settings
 
@@ -474,7 +461,7 @@ Zernio enforces usage limits based on your plan:
 
 Optional add-ons available: Analytics, Comments + DMs
 
-Monitor usage with the Usage Statistics operation.
+In node v1, choose **Usage Statistics → Get Stats** to check your usage.
 
 ## Error Handling
 
