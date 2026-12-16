@@ -32,11 +32,19 @@ jobs:
         run: |
           sandbox=$(mktemp -d)
           tarball=$(npm pack --silent --pack-destination "$sandbox")
-          cp test/saved-workflows.test.cjs "$sandbox/"
+          test_file="$PWD/test/saved-workflows.test.cjs"
           cd "$sandbox"
           # Mirror publish.yml's package rename without modifying the checkout.
           tar -xzf "$tarball"
           (cd package && npm pkg set name=n8n-nodes-late)
           alias_tarball=$(npm pack ./package --ignore-scripts --silent)
-          npm install --ignore-scripts --no-audit --no-fund "./$tarball" "./$alias_tarball" n8n-core@2.50.13 n8n-workflow@2.50.12 @n8n/tournament@1.17.3
-          node --test saved-workflows.test.cjs
+          test_host() (
+            mkdir "$1"
+            cp "$test_file" "$1/"
+            cd "$1"
+            npm install --ignore-scripts --no-audit --no-fund "../$tarball" "../$alias_tarball" \
+              "n8n-core@$1" "n8n-workflow@$2" "@n8n/tournament@$3"
+            node --test saved-workflows.test.cjs
+          )
+          test_host 2.50.13 2.50.12 1.17.3
+          test_host 3.6.5 3.6.2 2.5.1

@@ -7,7 +7,7 @@ const { Expression, NodeHelpers, Workflow } = require("n8n-workflow");
 const { Tournament } = require("@n8n/tournament");
 
 // The CLI registers the expression evaluator at startup.
-Expression.registerLegacyEvaluator(Tournament);
+Expression.registerLegacyEvaluator?.(Tournament);
 
 const v1 = "https://zernio.com/api/v1";
 const v2 = "https://api.zernio.com/v2";
@@ -16,6 +16,8 @@ const fixtures = [
   ["late", 1, "lateApi", "profiles", v1],
   ["zernio", 1, "zernioApi", "profiles", v1],
   ["zernio", 2, "zernioApi", "profile", v2],
+  ["zernio", 3, "zernioApi", "profile", v2],
+  ["zernio", 3, "lateApi", "profile", v2],
 ];
 
 async function executeList(workflow, node, credential, reference, baseURL) {
@@ -75,7 +77,7 @@ for (const packageName of ["n8n-nodes-zernio", "n8n-nodes-late"]) {
 
     test("editor metadata exposes one default and retains hidden Late v1", () => {
       const current = nodeTypes.getByNameAndVersion(`${packageName}.zernio`).description;
-      assert.equal(current.version, 2);
+      assert.equal(current.version, 3);
       assert.equal(current.defaultVersion, current.version);
       const descriptions = JSON.parse(JSON.stringify(loader.types.nodes));
       const visible = descriptions.filter(
@@ -89,6 +91,12 @@ for (const packageName of ["n8n-nodes-zernio", "n8n-nodes-late"]) {
       test(`${name} v${typeVersion} loads and executes with saved ${credential}`, async () => {
         const type = `${packageName}.${name}`;
         const reference = { id: "fixture-id", name: "Fixture" };
+        // Simulate adding the current action from the picker. Use the actual
+        // default and only select authentication explicitly for legacy credentials.
+        const version = typeVersion === 3
+          ? nodeTypes.getByNameAndVersion(type).description.version
+          : typeVersion;
+        const useLegacy = version === 3 && credential === "lateApi";
         const workflow = new Workflow({
           nodeTypes,
           connections: {},
@@ -97,10 +105,11 @@ for (const packageName of ["n8n-nodes-zernio", "n8n-nodes-late"]) {
             name: "List profiles",
             position: [0, 0],
             type,
-            typeVersion,
+            typeVersion: version,
             parameters: {
               resource,
               operation: "list",
+              ...(useLegacy ? { authentication: credential } : {}),
               ...(typeVersion === 1 ? { includeOverLimit: true } : { returnAll: false, limit: 27 }),
             },
             credentials: { [credential]: { ...reference } },
@@ -114,6 +123,7 @@ for (const packageName of ["n8n-nodes-zernio", "n8n-nodes-late"]) {
         assert.equal(description.version, typeVersion);
         assert.equal(node.parameters.resource, resource);
         assert.equal(node.parameters.operation, "list");
+        if (typeVersion === 3) assert.equal(node.parameters.authentication, credential);
         assert.deepEqual(node.credentials[credential], reference);
         assert.ok(description.credentials.some((c) => c.name === credential && c.required));
         const savedType = loader.getCredential(credential).type;
