@@ -1,0 +1,13 @@
+name: Test push received
+
+on:
+  push:
+    branches: [growth/n8n-filter-proof-1216]
+
+permissions: {}
+
+jobs:
+  observe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Test push received"
