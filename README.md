@@ -4,6 +4,8 @@
 
 An n8n community node for the [Zernio API](https://zernio.com) - the professional social media management platform.
 
+[Import a sample n8n workflow](https://github.com/zernio-dev/n8n-nodes-zernio/tree/master/examples) for RSS, Google Sheets, video, replies or weekly reports. All five use built-in n8n nodes.
+
 **Schedule and manage social media posts across multiple platforms:**
 - 🐦 **Twitter/X** - Posts, threads, and automation
 - 📸 **Instagram** - Posts, Stories, Reels with Business account support
