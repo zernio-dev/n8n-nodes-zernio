@@ -1,0 +1,934 @@
+{
+  "name": "Auto-reply to Instagram and Facebook comments and DMs with OpenAI",
+  "nodes": [
+    {
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "9eb3cf7f-1cdc-5a38-9526-9ccb1c30fedd",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Reply settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "99a4e7f6-a8cc-5570-9f93-d1fcd5e7a4ee",
+              "name": "network",
+              "type": "string",
+              "value": "instagram"
+            },
+            {
+              "id": "eca3da91-0300-5da3-96c8-43a740069195",
+              "name": "accountId",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "d5cb9d88-e59e-5733-af89-208da03fc90f",
+              "name": "ownerId",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1a71948f-9b8a-5908-a329-76de796482f0",
+              "name": "postId",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "10167a12-2082-5fe3-9d17-c70976323e01",
+              "name": "hours",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "6cb11b79-df76-5298-9c3c-de6dbf1acea9",
+              "name": "location",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "c14c2c67-0875-57db-88dc-75c36c5fb27f",
+              "name": "enableReplies",
+              "type": "boolean",
+              "value": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "29b70eb4-7fca-5bdf-8b84-c5b235d998dd",
+      "position": [
+        235,
+        0
+      ]
+    },
+    {
+      "name": "Check account settings",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "90fc1746-895f-563f-8c95-a3560cf7b4f3",
+              "leftValue": "={{ ['instagram','facebook'].includes($json.network) && /^[a-f0-9]{24}$/i.test($json.accountId) && !!$json.ownerId.trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "fc36016b-1872-5fe2-873a-7daf9d9b3068",
+      "position": [
+        470,
+        0
+      ]
+    },
+    {
+      "name": "Watch this post",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "0cc294f2-d0e6-5dc3-8125-c47b8858bff4",
+              "leftValue": "={{ !!$json.postId.trim() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "671c3900-c8da-574d-a2e7-bf0279bf9399",
+      "position": [
+        705,
+        0
+      ]
+    },
+    {
+      "name": "Read post comments",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.zernio.com/v2/comments",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "cursor",
+                    "value": "={{ $response.body.pagination.nextCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pagination.hasMore }}",
+              "requestInterval": 200
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "accountId",
+              "value": "={{ $json.accountId }}"
+            },
+            {
+              "name": "postId",
+              "value": "={{ $json.postId }}"
+            }
+          ]
+        }
+      },
+      "id": "f3c078e6-60f0-55e0-87aa-826e63beb5d5",
+      "position": [
+        940,
+        0
+      ]
+    },
+    {
+      "name": "Check comment questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const config=$('Reply settings').first().json;\nconst recent=value=>Date.now()-Date.parse(value)>=0 && Date.now()-Date.parse(value)<900000;\nconst seen=new Set(), output=[];\nconst receipts=$getWorkflowStaticData('global').sent || {};\nfor (const [i,item] of $input.all().entries()) {\n  const x=item.json;\n  const comment=true;\n  const record=comment ? x : x.data?.[0];\n  if (!record || record.platform!==config.network || !record.id) continue;\n  const age=comment ? record.createdTime : record.sentAt || record.createdAt;\n  if (!recent(age)) continue;\n  if (comment) {\n    if (!record.id.startsWith(config.accountId+':') || record.from?.isOwner!==false || !record.from.id || record.from.id===config.ownerId) continue;\n    if (record.isHidden || record.canReply!==true || record.parentId || record.replyCount!==0 || record.replies?.length) continue;\n  } else {\n    const thread=$('Active inbox').itemMatching(i).json;\n    if (record.conversationId!==thread.id || record.accountId!==config.accountId || record.direction!=='incoming' || !record.senderId || record.senderId===config.ownerId) continue;\n    if (record.isDeleted || record.isEdited || record.attachments?.length || record.isStoryMention || record.storyReply || record.sentVia) continue;\n    if (x.data.slice(1).some(m=>m.direction==='outgoing' && recent(m.sentAt||m.createdAt))) continue;\n  }\n  const phrase=record.message?.trim().toLowerCase().replace(/[?.!]$/,'');\n  if (!/^(what (are your hours|time do you (open|close))|when are you open|opening hours|hours|where are you( located)?|address|location|what is your address)$/.test(phrase)) continue;\n  const key=(comment?'comment-':'dm-')+config.accountId+'-'+record.id;\n  if (seen.has(key) || receipts[key]) continue;\n  seen.add(key);\n  output.push({json:{phrase,key,age,target:comment?record.id:record.conversationId},pairedItem:i});\n}\nreturn output;\n"
+      },
+      "id": "b03ef3f0-9aaa-577f-9127-cc783c8306c0",
+      "position": [
+        1410,
+        0
+      ]
+    },
+    {
+      "name": "Classify comment",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"model\": \"gpt-4.1-mini\", \"store\": false, \"temperature\": 0, \"max_completion_tokens\": 112, \"messages\": [{\"role\": \"system\", \"content\": \"Classify this FAQ. Return exactly hours for opening or closing times, location for address or directions, otherwise skip. No explanation.\"}, {\"role\": \"user\", \"content\": $json.phrase}]}) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "6d294534-0086-5e6c-ab6c-46d4c01a9319",
+      "position": [
+        1645,
+        0
+      ]
+    },
+    {
+      "name": "Preview comment answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const config=$('Reply settings').first().json;\nreturn $input.all().flatMap((item,i)=>{\n  const request=$('Check comment questions').itemMatching(i).json;\n  const choice=item.json.choices?.[0];\n  const topic=choice?.message?.content?.trim();\n  const expected=/where|address|location/.test(request.phrase)?'location':'hours';\n  if (choice?.finish_reason!=='stop'||topic!==expected||Date.now()-Date.parse(request.age)>=900000) return [];\n  const text=config[topic].trim();\n  if (!text || text.length>300 || /@|https?:|www\\./i.test(text)) return [];\n  return [{json:{key:request.key,target:request.target,text,enabled:config.enableReplies===true},pairedItem:i}];\n});\n"
+      },
+      "id": "c3888901-7ff6-5eaa-beaf-7f7a2b29a197",
+      "position": [
+        1880,
+        0
+      ]
+    },
+    {
+      "name": "Enable comment replies",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "2772c17b-2be4-5dd5-a43b-c9285cb6de72",
+              "leftValue": "={{ $json.enabled === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "200303e4-df34-5d5c-ab60-7ed326f64d9a",
+      "position": [
+        2115,
+        0
+      ]
+    },
+    {
+      "name": "Reply in public",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "=https://api.zernio.com/v2/comments/{{ encodeURIComponent($json.target) }}/replies",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({text:$json.text}) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.key.hash('sha256') }}"
+            }
+          ]
+        }
+      },
+      "id": "e42b85b8-4763-5df8-a9a1-2f484bb8fa31",
+      "position": [
+        2350,
+        0
+      ]
+    },
+    {
+      "name": "Recent conversations",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.zernio.com/v2/conversations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "accountId",
+              "value": "={{ $json.accountId }}"
+            },
+            {
+              "name": "platform",
+              "value": "={{ $json.network }}"
+            },
+            {
+              "name": "status",
+              "value": "active"
+            },
+            {
+              "name": "limit",
+              "value": "5"
+            }
+          ]
+        }
+      },
+      "id": "726f3d10-cf69-5caa-b980-78ae68416a07",
+      "position": [
+        705,
+        270
+      ]
+    },
+    {
+      "name": "Active inbox",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b01c403b-537f-536d-ad6d-53ff21fbe6c8",
+              "leftValue": "={{ $json.status==='active' && !$json.folder && (!$json.threadControl || $json.threadControl==='app') && $json.accountId===$('Reply settings').first().json.accountId && $json.platform===$('Reply settings').first().json.network && /^[a-f0-9]{24}$/i.test($json.id) && Date.parse($json.updatedTime)>Date.now()-900000 }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "452b82bd-3770-5f46-a852-5ed213bc235d",
+      "position": [
+        1175,
+        270
+      ]
+    },
+    {
+      "name": "Latest messages",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "=https://api.zernio.com/v2/conversations/{{ $json.id }}/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "sort",
+              "value": "sent-desc"
+            },
+            {
+              "name": "limit",
+              "value": "2"
+            }
+          ]
+        }
+      },
+      "id": "2a1331bd-2012-5a88-b026-5d1b0dc97a6b",
+      "position": [
+        1410,
+        270
+      ]
+    },
+    {
+      "name": "Check DM questions",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const config=$('Reply settings').first().json;\nconst recent=value=>Date.now()-Date.parse(value)>=0 && Date.now()-Date.parse(value)<900000;\nconst seen=new Set(), output=[];\nconst receipts=$getWorkflowStaticData('global').sent || {};\nfor (const [i,item] of $input.all().entries()) {\n  const x=item.json;\n  const comment=false;\n  const record=comment ? x : x.data?.[0];\n  if (!record || record.platform!==config.network || !record.id) continue;\n  const age=comment ? record.createdTime : record.sentAt || record.createdAt;\n  if (!recent(age)) continue;\n  if (comment) {\n    if (!record.id.startsWith(config.accountId+':') || record.from?.isOwner!==false || !record.from.id || record.from.id===config.ownerId) continue;\n    if (record.isHidden || record.canReply!==true || record.parentId || record.replyCount!==0 || record.replies?.length) continue;\n  } else {\n    const thread=$('Active inbox').itemMatching(i).json;\n    if (record.conversationId!==thread.id || record.accountId!==config.accountId || record.direction!=='incoming' || !record.senderId || record.senderId===config.ownerId) continue;\n    if (record.isDeleted || record.isEdited || record.attachments?.length || record.isStoryMention || record.storyReply || record.sentVia) continue;\n    if (x.data.slice(1).some(m=>m.direction==='outgoing' && recent(m.sentAt||m.createdAt))) continue;\n  }\n  const phrase=record.message?.trim().toLowerCase().replace(/[?.!]$/,'');\n  if (!/^(what (are your hours|time do you (open|close))|when are you open|opening hours|hours|where are you( located)?|address|location|what is your address)$/.test(phrase)) continue;\n  const key=(comment?'comment-':'dm-')+config.accountId+'-'+record.id;\n  if (seen.has(key) || receipts[key]) continue;\n  seen.add(key);\n  output.push({json:{phrase,key,age,target:comment?record.id:record.conversationId},pairedItem:i});\n}\nreturn output;\n"
+      },
+      "id": "d91e1351-3aa1-5abd-953a-d08f77ff5c0f",
+      "position": [
+        1645,
+        270
+      ]
+    },
+    {
+      "name": "Classify DM",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "openAiApi",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\"model\": \"gpt-4.1-mini\", \"store\": false, \"temperature\": 0, \"max_completion_tokens\": 112, \"messages\": [{\"role\": \"system\", \"content\": \"Classify this FAQ. Return exactly hours for opening or closing times, location for address or directions, otherwise skip. No explanation.\"}, {\"role\": \"user\", \"content\": $json.phrase}]}) }}",
+        "options": {
+          "timeout": 20000
+        }
+      },
+      "id": "8b069369-5a9e-5885-a983-8fb34d77bbc7",
+      "position": [
+        1880,
+        270
+      ]
+    },
+    {
+      "name": "Preview DM answer",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const config=$('Reply settings').first().json;\nreturn $input.all().flatMap((item,i)=>{\n  const request=$('Check DM questions').itemMatching(i).json;\n  const choice=item.json.choices?.[0];\n  const topic=choice?.message?.content?.trim();\n  const expected=/where|address|location/.test(request.phrase)?'location':'hours';\n  if (choice?.finish_reason!=='stop'||topic!==expected||Date.now()-Date.parse(request.age)>=900000) return [];\n  const text=config[topic].trim();\n  if (!text || text.length>300 || /@|https?:|www\\./i.test(text)) return [];\n  return [{json:{key:request.key,target:request.target,text,enabled:config.enableReplies===true},pairedItem:i}];\n});\n"
+      },
+      "id": "56f4b4c9-cab9-59cf-9868-772ed475906b",
+      "position": [
+        2115,
+        270
+      ]
+    },
+    {
+      "name": "Enable DM replies",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "d2dff07a-219d-572b-b32d-8bff9901353b",
+              "leftValue": "={{ $json.enabled === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b5ba3991-fa19-5e70-8b3a-d2bea6d19dcc",
+      "position": [
+        2350,
+        270
+      ]
+    },
+    {
+      "name": "Reply in private",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.zernio.com/v2/messages",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({conversationId:$json.target,message:$json.text}) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.key.hash('sha256') }}"
+            }
+          ]
+        }
+      },
+      "id": "a3d0f243-0915-522d-93a1-d3ea24511b8e",
+      "position": [
+        2585,
+        270
+      ]
+    },
+    {
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "21cfb901-27d4-5d59-a9ca-7cad14092501",
+      "position": [
+        0,
+        -200
+      ]
+    },
+    {
+      "name": "Separate comments",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "id": "e4f29789-6d05-5e38-9552-1748a7d5716b",
+      "position": [
+        1175,
+        0
+      ]
+    },
+    {
+      "name": "Record comment reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const state=$getWorkflowStaticData('global');\nconst sent = {...state.sent};\nfor(const [key,at] of Object.entries(sent)) if(Date.now()-at>900000) delete sent[key];\nreturn $input.all().map((item,i)=>{\n  const source=$('Enable comment replies').itemMatching(i).json;\n  if (!item.json.id && !item.json.messageId) throw Error('Check the conversation before retrying.');\n  sent[source.key]=Date.now();\n  state.sent={...sent};\n  return {json:{answered:true},pairedItem:i};\n});\n"
+      },
+      "id": "61e66558-93be-5e41-964a-7629e2076a86",
+      "position": [
+        2585,
+        0
+      ]
+    },
+    {
+      "name": "Separate conversations",
+      "type": "n8n-nodes-base.splitOut",
+      "typeVersion": 1,
+      "parameters": {
+        "fieldToSplitOut": "data",
+        "options": {}
+      },
+      "id": "ce3bdfe7-319b-5a45-957f-b9af01ad93d8",
+      "position": [
+        940,
+        270
+      ]
+    },
+    {
+      "name": "Record DM reply",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const state=$getWorkflowStaticData('global');\nconst sent = {...state.sent};\nfor(const [key,at] of Object.entries(sent)) if(Date.now()-at>900000) delete sent[key];\nreturn $input.all().map((item,i)=>{\n  const source=$('Enable DM replies').itemMatching(i).json;\n  if (!item.json.id && !item.json.messageId) throw Error('Check the conversation before retrying.');\n  sent[source.key]=Date.now();\n  state.sent={...sent};\n  return {json:{answered:true},pairedItem:i};\n});\n"
+      },
+      "id": "02fe3734-faab-52ef-996d-e399f9c2ea4e",
+      "position": [
+        2820,
+        270
+      ]
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### How it works\n\n“When are you open?” gets the same answer in a DM and under your Instagram post. Anyone who can see that comment can read your reply, so I’d put only public information in both answers.\n\nEvery five minutes this checks one post and up to five recent active chats. OpenAI sees only short English questions that match the list. When it agrees on the topic, Zernio replies in the original conversation or comment thread using your words.\n\n### Setup\n\n[Connect one account](https://zernio.com/signup?utm_source=n8n&utm_medium=workflow&utm_campaign=ex1216_17&utm_content=replies) with Zernio Inbox access. In Reply settings enter instagram or facebook, your Zernio accountId and the page or profile ID as ownerId. Add a postId to watch one post. Leave it blank for DMs only.\n\nSave your Zernio API key under Bearer Auth for the three reads and both replies. Both Classify steps need an OpenAI credential. Tests can cost money.",
+        "color": 1,
+        "width": 730,
+        "height": 780
+      },
+      "id": "6870c6b0-4c67-56be-b7a0-859f52c20b9a",
+      "position": [
+        -870,
+        -500
+      ]
+    },
+    {
+      "name": "Guide 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## What to put in hours and location\n\nWrite your opening times and address here, up to 300 characters each. Leave out links and mentions. If you don’t give out your address publicly, leave location blank to skip it everywhere.",
+        "color": 7,
+        "width": 685,
+        "height": 250
+      },
+      "id": "cf336135-be03-599b-8740-f441d07793f2",
+      "position": [
+        -60,
+        -500
+      ]
+    },
+    {
+      "name": "Guide 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Which questions get through?\n\nOnly the newest DM in each chat can get a reply. The workflow skips your own comments, answered comments and anything at least 15 minutes old.",
+        "color": 7,
+        "width": 1390,
+        "height": 250
+      },
+      "id": "4c94a019-ef5a-5091-90d1-6f69ab5a838c",
+      "position": [
+        645,
+        -500
+      ]
+    },
+    {
+      "name": "Guide 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Try it privately\n\nLeave enableReplies off. Ask “When are you open?” from a test account and check the preview. Is anything else answering that inbox? Switch it off before you enable replies and activate the timer.",
+        "color": 7,
+        "width": 920,
+        "height": 250
+      },
+      "id": "756247cc-2441-5ca5-8e02-62057b9621a8",
+      "position": [
+        2055,
+        -500
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Reply settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply settings": {
+      "main": [
+        [
+          {
+            "node": "Check account settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check account settings": {
+      "main": [
+        [
+          {
+            "node": "Watch this post",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Recent conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Watch this post": {
+      "main": [
+        [
+          {
+            "node": "Read post comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read post comments": {
+      "main": [
+        [
+          {
+            "node": "Separate comments",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check comment questions": {
+      "main": [
+        [
+          {
+            "node": "Classify comment",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify comment": {
+      "main": [
+        [
+          {
+            "node": "Preview comment answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview comment answer": {
+      "main": [
+        [
+          {
+            "node": "Enable comment replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enable comment replies": {
+      "main": [
+        [
+          {
+            "node": "Reply in public",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recent conversations": {
+      "main": [
+        [
+          {
+            "node": "Separate conversations",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Active inbox": {
+      "main": [
+        [
+          {
+            "node": "Latest messages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Latest messages": {
+      "main": [
+        [
+          {
+            "node": "Check DM questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check DM questions": {
+      "main": [
+        [
+          {
+            "node": "Classify DM",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify DM": {
+      "main": [
+        [
+          {
+            "node": "Preview DM answer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preview DM answer": {
+      "main": [
+        [
+          {
+            "node": "Enable DM replies",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enable DM replies": {
+      "main": [
+        [
+          {
+            "node": "Reply in private",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Reply settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separate comments": {
+      "main": [
+        [
+          {
+            "node": "Check comment questions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply in public": {
+      "main": [
+        [
+          {
+            "node": "Record comment reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Separate conversations": {
+      "main": [
+        [
+          {
+            "node": "Active inbox",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Reply in private": {
+      "main": [
+        [
+          {
+            "node": "Record DM reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

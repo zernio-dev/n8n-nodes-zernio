@@ -1,0 +1,350 @@
+{
+  "name": "Export a weekly social publishing report as CSV with Zernio",
+  "nodes": [
+    {
+      "name": "Monday at 09 UTC",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "weeks",
+              "weeksInterval": 1,
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 9,
+              "triggerAtMinute": 0
+            }
+          ]
+        }
+      },
+      "id": "fc453cf3-77ba-5e91-879e-34f979549cc2",
+      "position": [
+        0,
+        200
+      ]
+    },
+    {
+      "name": "Previous full week",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7ca43409-35ff-5382-989a-97baca6cb9da",
+              "name": "start",
+              "type": "string",
+              "value": "={{ $now.toUTC().startOf('week').minus({weeks: 1}).toISO() }}"
+            },
+            {
+              "id": "2adecf77-2e9f-5d2d-aec4-15ce186c0020",
+              "name": "end",
+              "type": "string",
+              "value": "={{ $now.toUTC().startOf('week').toISO() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6d63e7ce-da8d-55fe-b345-bf730d27f649",
+      "position": [
+        240,
+        200
+      ]
+    },
+    {
+      "name": "List scheduled records",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "GET",
+        "url": "https://api.zernio.com/v2/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          },
+          "pagination": {
+            "pagination": {
+              "paginationMode": "updateAParameterInEachRequest",
+              "parameters": {
+                "parameters": [
+                  {
+                    "type": "qs",
+                    "name": "cursor",
+                    "value": "={{ $response.body.pagination.nextCursor }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !$response.body.pagination.hasMore }}",
+              "requestInterval": 200
+            }
+          }
+        },
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "fromDate",
+              "value": "={{ $json.start }}"
+            },
+            {
+              "name": "toDate",
+              "value": "={{ $json.end }}"
+            },
+            {
+              "name": "fields",
+              "value": "status"
+            }
+          ]
+        }
+      },
+      "alwaysOutputData": true,
+      "id": "b923ee6d-4e3e-58b6-b08d-1df927981ca0",
+      "position": [
+        480,
+        200
+      ]
+    },
+    {
+      "name": "Collect posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "return [{json:{posts:$input.all().flatMap(item=>item.json.data.map(({id,status})=>({id,status})))}}];"
+      },
+      "id": "9e88fdd9-37ed-5b1c-b4ed-3b8152d5f390",
+      "position": [
+        720,
+        200
+      ]
+    },
+    {
+      "name": "Count post outcomes",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "4d53b483-218d-5236-8276-3b121d752524",
+              "name": "weekStarting",
+              "type": "string",
+              "value": "={{ $('Previous full week').first().json.start.slice(0,10) }}"
+            },
+            {
+              "id": "5d57f222-10b7-5557-b37d-beed8cc297ba",
+              "name": "total",
+              "type": "number",
+              "value": "={{ $json.posts.filter(p => !!p.id).length }}"
+            },
+            {
+              "id": "99ddbe17-81e6-5255-90e3-8b5350fba800",
+              "name": "published",
+              "type": "number",
+              "value": "={{ $json.posts.filter(p => p.status === 'published').length }}"
+            },
+            {
+              "id": "3645afa0-a1e8-591f-8856-36bff04146ea",
+              "name": "partial",
+              "type": "number",
+              "value": "={{ $json.posts.filter(p => p.status === 'partial').length }}"
+            },
+            {
+              "id": "845884cf-f4c5-5473-82fa-1733c34b711a",
+              "name": "failed",
+              "type": "number",
+              "value": "={{ $json.posts.filter(p => p.status === 'failed').length }}"
+            },
+            {
+              "id": "5f2e1acc-5f90-593c-a77c-dcd4f85428e6",
+              "name": "other",
+              "type": "number",
+              "value": "={{ $json.posts.filter(p => !!p.id && !['published','partial','failed'].includes(p.status)).length }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bfcfd65a-8f82-52ae-9868-c8ab5a77356c",
+      "position": [
+        960,
+        200
+      ]
+    },
+    {
+      "name": "Download weekly CSV",
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.1,
+      "parameters": {
+        "operation": "csv",
+        "options": {
+          "fileName": "=publishing-{{ $json.weekStarting }}.csv",
+          "headerRow": true
+        }
+      },
+      "id": "0ffd2ef2-6523-5ced-a0aa-6deb42cb62c1",
+      "position": [
+        1200,
+        200
+      ]
+    },
+    {
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "15b7020e-c4e8-50e7-8312-61ad205271b4",
+      "position": [
+        0,
+        420
+      ]
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### How it works\n\nIf your Monday spreadsheet counts a post once for each account it reached, the totals here can differ. A post that reached two of three accounts adds one to partial.\n\nAt 09:00 UTC each Monday this asks Zernio for posts scheduled the previous Monday through Sunday in UTC. The CSV counts each post once. You still get a row if you scheduled nothing.\n\n### Setup\n\nIn List scheduled records choose Bearer Auth and save your [Zernio](https://zernio.com/signup?utm_source=n8n&utm_medium=workflow&utm_campaign=ex1216_17&utm_content=weekly) API key as an n8n credential. It needs access to the posts you want to count.\n\nI’d run it by hand and download the CSV from the last step before turning on the Monday timer.",
+        "color": 1,
+        "width": 730,
+        "height": 780
+      },
+      "id": "8c84cdde-8fb4-511f-a497-c2a5189fb9bd",
+      "position": [
+        -870,
+        -100
+      ]
+    },
+    {
+      "name": "Guide 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Which week?\n\nThe first column gives you the Monday the week started. A post written on Friday for next Tuesday belongs to Tuesday’s week.",
+        "color": 7,
+        "width": 460,
+        "height": 250
+      },
+      "id": "4015f5ad-e5e3-53dd-97c2-e5898b10e437",
+      "position": [
+        -60,
+        -100
+      ]
+    },
+    {
+      "name": "Guide 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Reading the row\n\nPublished, partial and failed reflect each post’s current status. Other includes posts still scheduled. The CSV leaves out captions and account details.",
+        "color": 7,
+        "width": 460,
+        "height": 250
+      },
+      "id": "d0ebc499-7417-5ee5-9138-b8ba30cf0dda",
+      "position": [
+        420,
+        -100
+      ]
+    },
+    {
+      "name": "Guide 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Keeping the file\n\nDo you download the report on Monday or come back to it at month end? Save successful runs for later downloads. For a permanent copy, connect the last step to private storage.",
+        "color": 7,
+        "width": 600,
+        "height": 250
+      },
+      "id": "3e07d65b-3fae-58f4-ba75-074b20f884c6",
+      "position": [
+        900,
+        -100
+      ]
+    }
+  ],
+  "connections": {
+    "Monday at 09 UTC": {
+      "main": [
+        [
+          {
+            "node": "Previous full week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Previous full week": {
+      "main": [
+        [
+          {
+            "node": "List scheduled records",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "List scheduled records": {
+      "main": [
+        [
+          {
+            "node": "Collect posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Collect posts": {
+      "main": [
+        [
+          {
+            "node": "Count post outcomes",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Count post outcomes": {
+      "main": [
+        [
+          {
+            "node": "Download weekly CSV",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Previous full week",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC"
+  },
+  "pinData": {}
+}

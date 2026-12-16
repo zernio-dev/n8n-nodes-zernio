@@ -1,0 +1,411 @@
+{
+  "name": "Cross-post a YouTube video to Instagram Reels, YouTube Shorts and LinkedIn",
+  "nodes": [
+    {
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "9c996a98-272f-5922-8968-c638b88320ae",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Publishing settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "36dcefbd-642c-5c34-80eb-065bbd18f1d3",
+              "name": "enableWrites",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "0162ede2-25bc-59d4-84f9-4628afcd4ac3",
+              "name": "instagram",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "7a4b0233-4d75-5e0c-babb-793e9a4b920c",
+              "name": "youtube",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "507474f9-d108-5dda-a755-c6f8cf99ba02",
+              "name": "linkedin",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "05fb693b-be81-54d2-9729-3f4ca33fee71",
+              "name": "youtubeVisibility",
+              "type": "string",
+              "value": "private"
+            },
+            {
+              "id": "67080b76-fd0f-5c96-aa10-598d6d3ea6c2",
+              "name": "optionsByNetwork",
+              "type": "string",
+              "value": "{}"
+            },
+            {
+              "id": "016dfc31-8685-55c9-a08b-edb2944c80b0",
+              "name": "sourceUrl",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "192cfff4-7272-5bb2-8ed9-5eb18a54dfef",
+              "name": "masterUrl",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "7f413d13-eca1-5c65-a656-e5f78287e420",
+              "name": "title",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "2430fd6b-f56d-5e2c-9415-2dfb2a9f3716",
+              "name": "caption",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "a868762d-8fbf-5107-a150-a0ca4d5b3fa7",
+              "name": "scheduledFor",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "39192d08-702c-52c8-8957-cb76d83be813",
+              "name": "durationSeconds",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "id": "5aec0c8a-1901-5896-bf7b-275b86b55ba0",
+              "name": "width",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "id": "4d7deb0f-1b2a-54ed-a8e8-034a62314e7d",
+              "name": "height",
+              "type": "number",
+              "value": 0
+            },
+            {
+              "id": "c9166ac4-a4e0-57e4-b199-800814c35944",
+              "name": "rightsConfirmed",
+              "type": "boolean",
+              "value": false
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "f0f2ba47-6e57-5634-bcaf-89c7dc87fb6e",
+      "position": [
+        235,
+        0
+      ]
+    },
+    {
+      "name": "Prepare posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const config = $('Publishing settings').first().json;\nconst supported = [\"instagram\", \"youtube\", \"linkedin\"];\nconst options = JSON.parse(config.optionsByNetwork || '{}');\nconst targets = supported.filter(network => config[network]);\nif (!targets.length || targets.some(k => !/^[a-f0-9]{24}$/i.test(config[k]))) throw Error(\"Enter a connected account ID for each chosen network.\");\nif (Object.keys(options).some(k => !targets.includes(k))) throw Error(\"Check the network names in optionsByNetwork.\");\nif (new Set(targets.map(k=>config[k])).size !== targets.length) throw Error(\"Use different accounts for each destination.\");\nconst seen = $getWorkflowStaticData('global').sent || {};\nconst fresh = (date,limit) => Date.now()-Date.parse(date)>=0 && Date.now()-Date.parse(date)<limit;\nconst direct = /^https:\\/\\/[a-z0-9.-]+\\.[a-z]{2,}\\/[^?#\\s]+\\.(mp4|jpe?g|png)$/i;\nconst entries = $input.all().map(i=>i.json);\nconst ready = [];\nfor (const row of entries) {\n    const {sourceUrl,masterUrl:file,caption:content,title,scheduledFor,durationSeconds,width,height}=config;\n  const video=sourceUrl.match(/^https:\\/\\/(?:www\\.)?youtube\\.com\\/(?:watch\\?v=|shorts\\/)([\\w-]{11})$/);\n  if (!video || file===sourceUrl || !config.rightsConfirmed || !content.trim() || !title.trim() || targets.length!==3) continue;\n  if (!direct.test(file) || !/\\.mp4$/i.test(file) || !(height>width && width>0 && durationSeconds>=3 && durationSeconds<=60)) continue;\n  if (!/^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$/.test(scheduledFor) || !(Date.parse(scheduledFor)>Date.now()+600000) || new Date(scheduledFor).toISOString()!==scheduledFor.replace('Z','.000Z')) continue;\n  const key='short-'+video[1];\n\n  if (seen[key] || ready.some(i=>i.json.key===key)) continue;\n  const type = /\\.mp4$/i.test(file) ? 'video' : 'image';\n  if (file && !direct.test(file)) throw Error('Use a public HTTPS file ending in .mp4, .jpg, .jpeg or .png.');\n  if (!file && targets.some(k=>['instagram','youtube','snapchat','pinterest','tiktok'].includes(k))) throw Error(\"Add media for these networks.\");\n  if (targets.includes('youtube') && type!=='video') throw Error('YouTube needs a video.');\n  const platforms = targets.map(platform=>{\n    const platformOptions = {...options[platform]};\n    if (platform==='youtube') {\n      if (!title || title.length>100) throw Error('Supply a YouTube title of up to 100 characters.');\n      Object.assign(platformOptions,{title,visibility:config.youtubeVisibility});\n    }\n    if (platform==='tiktok' && platformOptions.draft!==true) throw Error('Set TikTok draft to true and finish posting in TikTok.');\n    if (platform==='pinterest' && !platformOptions.boardId) throw Error('Choose a Pinterest board.');\n    if (platform==='reddit' && !(platformOptions.subreddit && platformOptions.title)) throw Error('Specify a subreddit and post title.');\n    return {platform,accountId:config[platform],platformOptions};\n  });\n  const post={content,platforms,scheduledFor,mediaItems:file?[{url:file,type}]:[],requiresApproval:false};\n  ready.push({json:{post,key,}});\n}\nreturn ready;\n"
+      },
+      "id": "9134c308-f950-51f7-8249-afd2b8794308",
+      "position": [
+        470,
+        0
+      ]
+    },
+    {
+      "name": "Check each destination",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.zernio.com/v2/posts/validations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.post) }}"
+      },
+      "id": "96615723-b918-5350-bd99-2ee05e3e0f6f",
+      "position": [
+        705,
+        0
+      ]
+    },
+    {
+      "name": "Check validation results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const settings=$('Publishing settings').first().json;\nreturn $input.all().flatMap((item,i)=>{\n  const checked=item.json, source=$('Prepare posts').itemMatching(i).json;\n  const {post,key}=source;\n  if (checked.valid!==true || checked.issues?.length!==0 || checked.destinations?.length!==post.platforms.length) return [];\n  const matches=post.platforms.every(p=>checked.destinations.some(d=>d.platform===p.platform && d.accountId===p.accountId && (p.platform!=='tiktok'||p.platformOptions.draft===true||d.tiktokDirectPost?.canPublish===true)));\n  if (!matches || Date.parse(post.scheduledFor)<Date.now()+300000) return [];\n  return [{json:{key,post,enabled:settings.enableWrites===true},pairedItem:i}];\n});\n"
+      },
+      "id": "aaf45604-5bf3-5698-b0d0-c4f7c2e72be5",
+      "position": [
+        940,
+        0
+      ]
+    },
+    {
+      "name": "Only when enabled",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8b8c11ce-ba42-5ac1-acce-42f59d867863",
+              "leftValue": "={{ $json.enabled === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8c5a5a53-dbe6-55fd-a215-79a87650b917",
+      "position": [
+        1175,
+        0
+      ]
+    },
+    {
+      "name": "Schedule posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.zernio.com/v2/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.post) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.key.hash('sha256') }}"
+            }
+          ]
+        }
+      },
+      "id": "e22cb8b6-a242-5582-8b52-947b5c246d6b",
+      "position": [
+        1410,
+        0
+      ]
+    },
+    {
+      "name": "Save receipts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const state=$getWorkflowStaticData('global');\nstate.sent ||= {};\nfor(const [key,at] of Object.entries(state.sent)) if(Date.now()-at>86400000) delete state.sent[key];\nreturn $input.all().map((item,i)=>{\n  const source=$('Only when enabled').itemMatching(i).json;\n  if (!item.json.id) throw Error(\"Check the response in Zernio before retrying.\");\n  state.sent[source.key]=Date.now();\n  return {json:{id:item.json.id,status:item.json.status,scheduledFor:item.json.scheduledFor},pairedItem:i};\n});\n"
+      },
+      "id": "2e3ab178-d401-5fce-bc4c-7ce0f8fe389b",
+      "position": [
+        1645,
+        0
+      ]
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### How it works\n\nIf the only copy of your cut is on YouTube, this run stops at the file check. The watch link identifies the clip for retries. You still need the original vertical MP4.\n\nI’d use the export you kept before uploading. Zernio checks that file for Instagram Reels, YouTube Shorts and LinkedIn. Run this by hand for one cut per source video.\n\n### Setup\n\n[Connect all three accounts](https://zernio.com/signup?utm_source=n8n&utm_medium=workflow&utm_campaign=ex1216_17&utm_content=video) and enter their IDs in Publishing settings. Put the full youtube.com watch or Shorts link in sourceUrl without extra parameters. For masterUrl paste a public HTTPS link ending in .mp4.\n\nSave your Zernio API key in n8n under Bearer Auth. Choose it in Check each destination and Schedule posts.",
+        "color": 1,
+        "width": 730,
+        "height": 780
+      },
+      "id": "ed3291cd-290f-59fd-a2b0-d491ddf8b604",
+      "position": [
+        -870,
+        -300
+      ]
+    },
+    {
+      "name": "Guide 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## The file you exported\n\nEnter its width and height in pixels and its length in durationSeconds. The video must be taller than it is wide and last 3 to 60 seconds. Turn on rightsConfirmed only if you can use the picture and sound everywhere.",
+        "color": 7,
+        "width": 685,
+        "height": 250
+      },
+      "id": "a3647250-a9bf-573b-9911-e54bd82351db",
+      "position": [
+        -60,
+        -300
+      ]
+    },
+    {
+      "name": "Guide 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## First check\n\nLeave enableWrites off. Add your caption and a title up to 100 characters. Set scheduledFor at least 11 minutes ahead in UTC (YYYY-MM-DDTHH:mm:ssZ). Warnings block scheduling.",
+        "color": 7,
+        "width": 685,
+        "height": 250
+      },
+      "id": "23b1e29d-127c-5fd6-aaf7-16acf11f7200",
+      "position": [
+        645,
+        -300
+      ]
+    },
+    {
+      "name": "Guide 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Is the Short meant to go public too?\n\nyoutubeVisibility starts private. Check that setting before you enable writes for one run. Switch writes back off afterwards and confirm the final formats after publication.",
+        "color": 7,
+        "width": 685,
+        "height": 250
+      },
+      "id": "4abc12fa-6728-55b6-a72f-7e522d3202d7",
+      "position": [
+        1350,
+        -300
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Publishing settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publishing settings": {
+      "main": [
+        [
+          {
+            "node": "Prepare posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare posts": {
+      "main": [
+        [
+          {
+            "node": "Check each destination",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check each destination": {
+      "main": [
+        [
+          {
+            "node": "Check validation results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check validation results": {
+      "main": [
+        [
+          {
+            "node": "Only when enabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only when enabled": {
+      "main": [
+        [
+          {
+            "node": "Schedule posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule posts": {
+      "main": [
+        [
+          {
+            "node": "Save receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}

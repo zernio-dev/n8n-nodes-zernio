@@ -1,0 +1,503 @@
+{
+  "name": "Schedule social media posts from a Google Sheets calendar with Zernio",
+  "nodes": [
+    {
+      "name": "Run manually",
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "parameters": {},
+      "id": "517c0052-3dfe-5162-8442-8d51d61d77a4",
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Publishing settings",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "36dcefbd-642c-5c34-80eb-065bbd18f1d3",
+              "name": "enableWrites",
+              "type": "boolean",
+              "value": false
+            },
+            {
+              "id": "0162ede2-25bc-59d4-84f9-4628afcd4ac3",
+              "name": "instagram",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "d6c762e7-735b-5de6-9614-59ea7f3ad197",
+              "name": "facebook",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "7a4b0233-4d75-5e0c-babb-793e9a4b920c",
+              "name": "youtube",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "507474f9-d108-5dda-a755-c6f8cf99ba02",
+              "name": "linkedin",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "17c664ba-6173-5363-bdd5-ca36caf923f7",
+              "name": "twitter",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "06e943aa-1317-5e7a-9ce3-9d27c434c6c5",
+              "name": "threads",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "52299d0c-8a75-566e-a2cf-f19da6785acd",
+              "name": "bluesky",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "5a7fb845-f51e-5d4d-8ccc-e62da24d32d1",
+              "name": "pinterest",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "739460c1-7f52-501a-8da5-ec15fda0b75e",
+              "name": "reddit",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "abd2378b-f62f-57b9-a884-c7166d2fa54b",
+              "name": "tiktok",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "28ac80b5-075a-598b-9d32-24509ffaf94d",
+              "name": "googlebusiness",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "8cb6f8bd-95ae-5fa9-84c1-0ee05e00edb8",
+              "name": "telegram",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "157de6fc-e1c1-5bd3-a926-fd8489205eee",
+              "name": "snapchat",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "432e6e97-b3c9-5187-a6e7-97e491de59e0",
+              "name": "whatsapp",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "1dc984e8-6fb7-53b2-9135-c384f802fece",
+              "name": "discord",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "b8fcfb9d-812e-580c-8c9d-0867fc9dc202",
+              "name": "slack",
+              "type": "string",
+              "value": ""
+            },
+            {
+              "id": "05fb693b-be81-54d2-9729-3f4ca33fee71",
+              "name": "youtubeVisibility",
+              "type": "string",
+              "value": "private"
+            },
+            {
+              "id": "67080b76-fd0f-5c96-aa10-598d6d3ea6c2",
+              "name": "optionsByNetwork",
+              "type": "string",
+              "value": "{}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1f002cc3-ea54-5b04-b7fd-25b505f0e826",
+      "position": [
+        235,
+        0
+      ]
+    },
+    {
+      "name": "Read calendar",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "parameters": {
+        "authentication": "oAuth2",
+        "resource": "sheet",
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "mode": "id",
+          "value": ""
+        },
+        "sheetName": {
+          "__rl": true,
+          "mode": "name",
+          "value": "Calendar"
+        },
+        "options": {}
+      },
+      "id": "c30984c3-781f-5c91-82c8-6dbfdb6a16cb",
+      "position": [
+        470,
+        0
+      ]
+    },
+    {
+      "name": "Prepare posts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const config = $('Publishing settings').first().json;\nconst supported = [\"instagram\", \"facebook\", \"youtube\", \"linkedin\", \"twitter\", \"threads\", \"bluesky\", \"pinterest\", \"reddit\", \"tiktok\", \"googlebusiness\", \"telegram\", \"snapchat\", \"whatsapp\", \"discord\", \"slack\"];\nconst options = JSON.parse(config.optionsByNetwork || '{}');\nconst targets = supported.filter(network => config[network]);\nif (!targets.length || targets.some(k => !/^[a-f0-9]{24}$/i.test(config[k]))) throw Error(\"Enter a connected account ID for each chosen network.\");\nif (Object.keys(options).some(k => !targets.includes(k))) throw Error(\"Check the network names in optionsByNetwork.\");\nif (new Set(targets.map(k=>config[k])).size !== targets.length) throw Error(\"Use different accounts for each destination.\");\nconst seen = $getWorkflowStaticData('global').sent || {};\nconst fresh = (date,limit) => Date.now()-Date.parse(date)>=0 && Date.now()-Date.parse(date)<limit;\nconst direct = /^https:\\/\\/[a-z0-9.-]+\\.[a-z]{2,}\\/[^?#\\s]+\\.(mp4|jpe?g|png)$/i;\nconst entries = $input.all().map(i=>i.json);\nconst ready = [];\nfor (const row of entries) {\n    const {status,postId,caption,scheduledFor,mediaUrl,title=''}=row;\n  const lead=Date.parse(scheduledFor)-Date.now();\n  if (status!=='Approved' || !(lead>=600000 && lead<=43200000)) continue;\n  if (!/^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\dZ$/.test(scheduledFor) || new Date(scheduledFor).toISOString()!==scheduledFor.replace('Z','.000Z')) continue;\n  if (!/^[\\w-]{4,64}$/.test(postId) || !caption?.trim() || entries.filter(r=>r.postId===postId).length!==1) continue;\n  const key='calendar-'+postId, file=mediaUrl || '', content=caption.trim();\n\n  if (seen[key] || ready.some(i=>i.json.key===key)) continue;\n  const type = /\\.mp4$/i.test(file) ? 'video' : 'image';\n  if (file && !direct.test(file)) throw Error('Use a public HTTPS file ending in .mp4, .jpg, .jpeg or .png.');\n  if (!file && targets.some(k=>['instagram','youtube','snapchat','pinterest','tiktok'].includes(k))) throw Error(\"Add media for these networks.\");\n  if (targets.includes('youtube') && type!=='video') throw Error('YouTube needs a video.');\n  const platforms = targets.map(platform=>{\n    const platformOptions = {...options[platform]};\n    if (platform==='youtube') {\n      if (!title || title.length>100) throw Error('Supply a YouTube title of up to 100 characters.');\n      Object.assign(platformOptions,{title,visibility:config.youtubeVisibility});\n    }\n    if (platform==='tiktok' && platformOptions.draft!==true) throw Error('Set TikTok draft to true and finish posting in TikTok.');\n    if (platform==='pinterest' && !platformOptions.boardId) throw Error('Choose a Pinterest board.');\n    if (platform==='reddit' && !(platformOptions.subreddit && platformOptions.title)) throw Error('Specify a subreddit and post title.');\n    return {platform,accountId:config[platform],platformOptions};\n  });\n  const post={content,platforms,scheduledFor,mediaItems:file?[{url:file,type}]:[],requiresApproval:false};\n  ready.push({json:{post,key,}});\n}\nreturn ready;\n"
+      },
+      "id": "78ac5986-f443-5df5-8d11-7d1cc38c5273",
+      "position": [
+        705,
+        0
+      ]
+    },
+    {
+      "name": "Check each destination",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.zernio.com/v2/posts/validations",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.post) }}"
+      },
+      "id": "c6165331-46a0-5a13-8437-4617463ac8c6",
+      "position": [
+        940,
+        0
+      ]
+    },
+    {
+      "name": "Check validation results",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const settings=$('Publishing settings').first().json;\nreturn $input.all().flatMap((item,i)=>{\n  const checked=item.json, source=$('Prepare posts').itemMatching(i).json;\n  const {post,key}=source;\n  if (checked.valid!==true || checked.issues?.length!==0 || checked.destinations?.length!==post.platforms.length) return [];\n  const matches=post.platforms.every(p=>checked.destinations.some(d=>d.platform===p.platform && d.accountId===p.accountId && (p.platform!=='tiktok'||p.platformOptions.draft===true||d.tiktokDirectPost?.canPublish===true)));\n  if (!matches || Date.parse(post.scheduledFor)<Date.now()+300000) return [];\n  return [{json:{key,post,enabled:settings.enableWrites===true},pairedItem:i}];\n});\n"
+      },
+      "id": "34dce8e4-ba13-5097-8c00-d9c2a436d909",
+      "position": [
+        1175,
+        0
+      ]
+    },
+    {
+      "name": "Only when enabled",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8b8c11ce-ba42-5ac1-acce-42f59d867863",
+              "leftValue": "={{ $json.enabled === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "e754c9a2-9a0f-5e20-9ad3-6de54da72b13",
+      "position": [
+        1410,
+        0
+      ]
+    },
+    {
+      "name": "Schedule posts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.zernio.com/v2/posts",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "options": {
+          "timeout": 30000,
+          "redirect": {
+            "redirect": {
+              "followRedirects": false
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.post) }}",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Idempotency-Key",
+              "value": "={{ $json.key.hash('sha256') }}"
+            }
+          ]
+        }
+      },
+      "id": "871df9ce-8b87-5edd-9434-a5131e1ae4ee",
+      "position": [
+        1645,
+        0
+      ]
+    },
+    {
+      "name": "Save receipts",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "parameters": {
+        "jsCode": "const state=$getWorkflowStaticData('global');\nstate.sent ||= {};\nfor(const [key,at] of Object.entries(state.sent)) if(Date.now()-at>86400000) delete state.sent[key];\nreturn $input.all().map((item,i)=>{\n  const source=$('Only when enabled').itemMatching(i).json;\n  if (!item.json.id) throw Error(\"Check the response in Zernio before retrying.\");\n  state.sent[source.key]=Date.now();\n  return {json:{id:item.json.id,status:item.json.status,scheduledFor:item.json.scheduledFor},pairedItem:i};\n});\n"
+      },
+      "id": "5d1bcb8f-2692-54c0-8f0f-ec8ff8239476",
+      "position": [
+        1880,
+        0
+      ]
+    },
+    {
+      "name": "Every 5 minutes",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "minutes",
+              "minutesInterval": 5
+            }
+          ]
+        }
+      },
+      "id": "e3ca34ef-75e8-50c7-8c27-b8349b9df625",
+      "position": [
+        0,
+        -200
+      ]
+    },
+    {
+      "name": "Setup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "### How it works\n\nIf you copy last week’s rows in Google Sheets, check the post IDs before you approve anything. Even a draft with the same ID as today’s post will keep it off the schedule.\n\nEvery five minutes this checks for Approved rows due in 10 minutes to 12 hours and asks Zernio to schedule them. A later edit in Sheets won’t change a post you’ve already scheduled. Fix that caption in Zernio.\n\n### Setup\n\nI’d start with a single tab called Calendar. Use plain text and put these headings in row one.\n\n`postId, status, caption, scheduledFor, mediaUrl, title`\n\nIn Read calendar connect Google Sheets and enter the spreadsheet ID. [Connect a social account](https://zernio.com/signup?utm_source=n8n&utm_medium=workflow&utm_campaign=ex1216_17&utm_content=calendar) and put its ID beside the network in Publishing settings. Use twitter for X.\n\nSave your Zernio API key as a Bearer Auth credential in n8n. Select it in Check each destination and Schedule posts.",
+        "color": 1,
+        "width": 730,
+        "height": 780
+      },
+      "id": "b44455f1-b675-59ec-bbf4-d72d69265371",
+      "position": [
+        -870,
+        -500
+      ]
+    },
+    {
+      "name": "Guide 1",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## One row to try\n\nUse spring22 for the ID and Approved for the status. Add a caption and set the time an hour ahead in UTC (YYYY-MM-DDTHH:mm:ssZ). Leave enableWrites off.",
+        "color": 7,
+        "width": 685,
+        "height": 250
+      },
+      "id": "8e460bb5-d5c1-5c6b-8c1d-ae8e4a4b1186",
+      "position": [
+        -60,
+        -500
+      ]
+    },
+    {
+      "name": "Guide 2",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## If you’re attaching media\n\nUse a public HTTPS link ending in .jpg, .png or .mp4. YouTube needs a title and an MP4 and starts private. In optionsByNetwork add a Pinterest boardId or a Reddit subreddit and title. For TikTok use {\"tiktok\":{\"draft\":true}} and finish in the app.",
+        "color": 7,
+        "width": 685,
+        "height": 250
+      },
+      "id": "6345fcf7-5165-5089-9f9f-3c58760f42bb",
+      "position": [
+        645,
+        -500
+      ]
+    },
+    {
+      "name": "Guide 3",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "parameters": {
+        "content": "## Before the first scheduled run\n\nWarnings stop the post. Once the check passes, turn on enableWrites and activate the timer. Do you reuse a row for next week or give each post a new one? Either way, use a fresh ID.",
+        "color": 7,
+        "width": 685,
+        "height": 250
+      },
+      "id": "6e7bf012-de12-5413-b932-6085f9bd5137",
+      "position": [
+        1350,
+        -500
+      ]
+    }
+  ],
+  "connections": {
+    "Run manually": {
+      "main": [
+        [
+          {
+            "node": "Publishing settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Publishing settings": {
+      "main": [
+        [
+          {
+            "node": "Read calendar",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read calendar": {
+      "main": [
+        [
+          {
+            "node": "Prepare posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare posts": {
+      "main": [
+        [
+          {
+            "node": "Check each destination",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check each destination": {
+      "main": [
+        [
+          {
+            "node": "Check validation results",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check validation results": {
+      "main": [
+        [
+          {
+            "node": "Only when enabled",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Only when enabled": {
+      "main": [
+        [
+          {
+            "node": "Schedule posts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule posts": {
+      "main": [
+        [
+          {
+            "node": "Save receipts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Every 5 minutes": {
+      "main": [
+        [
+          {
+            "node": "Publishing settings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "UTC",
+    "saveDataSuccessExecution": "none",
+    "saveDataErrorExecution": "none",
+    "saveManualExecutions": false
+  }
+}
