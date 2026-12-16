@@ -28,5 +28,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
-      - name: Check package contents
-        run: npm pack --dry-run
+      - name: Load saved workflows from a clean install of the tarball
+        run: |
+          sandbox=$(mktemp -d)
+          tarball=$(npm pack --silent --pack-destination "$sandbox")
+          cp test/saved-workflows.test.cjs "$sandbox/"
+          cd "$sandbox"
+          npm install --ignore-scripts --no-audit --no-fund "./$tarball" n8n-core@2.50.13 n8n-workflow@2.50.12
+          node --test saved-workflows.test.cjs
