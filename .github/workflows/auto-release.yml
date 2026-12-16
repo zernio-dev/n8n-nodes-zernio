@@ -14,6 +14,7 @@ on:
       - '**.js'
       - '**.json'
       - '!.github/**'
+      - '!examples/**'
       - '!**.md'
       - '!.gitignore'
       - '!.eslintrc.js'
