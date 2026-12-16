@@ -27,3 +27,5 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - run: echo "Release paths matched"
+
+# Exercise the exact eight paths in the examples PR.
