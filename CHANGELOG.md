@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.11.1] - 2026-12-16
+
+### Changes
+- fix: let Zernio v3 reuse Late credentials while preserving saved node types (#41)
+
+
 ## [0.11.0] - 2026-12-07
 
 ### Changes
