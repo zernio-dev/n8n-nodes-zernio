@@ -62,7 +62,6 @@
       "dist/credentials/LateApi.credentials.js"
     ],
     "nodes": [
-      "dist/nodes/Zernio/Zernio.node.js",
       "dist/nodes/Late/Late.node.js"
     ]
   },

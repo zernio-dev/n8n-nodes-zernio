@@ -59,7 +59,11 @@ If you're new to Zernio, [create an account](https://zernio.com), generate an AP
 
 ## Upgrading from Late
 
-Update the package you already have to 0.11.1 or later. An in-place update keeps its original name (`n8n-nodes-late` or `n8n-nodes-zernio`). Saved **Zernio (Legacy)** nodes stay in your workflows. Only **Zernio** appears in the node picker.
+Keep your existing package name (`n8n-nodes-late` or `n8n-nodes-zernio`). Workflows saved with the verified 0.7.1 release use the internal type `.late` and keep their original credentials.
+
+**Before testing the single-action build**, check your exported workflows. Versions 0.10.0 through 0.11.1 also saved actions as `.zernio`. Those actions and their tools will be unrecognized on this build until converted. Keep your original exports and installation for rollback.
+
+From a checkout of this repository, run `node scripts/convert-zernio.cjs original.json converted.json` to create a separate copy. The converter keeps credential references and maps Zernio v1 to v1.1 so it still uses API v1. Versions 2 and 3 keep their version numbers. Test the copy in an isolated instance with the new build and matching credentials. The converter only handles exported workflow nodes. It cannot update running instances, queued jobs or workflow history.
 
 Replacing a legacy node with v3 is optional.
 

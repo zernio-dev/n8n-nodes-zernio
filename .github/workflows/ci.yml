@@ -33,6 +33,8 @@ jobs:
           sandbox=$(mktemp -d)
           tarball=$(npm pack --silent --pack-destination "$sandbox")
           test_file="$PWD/test/saved-workflows.test.cjs"
+          mkdir "$sandbox/scripts"
+          cp scripts/convert-zernio.cjs "$sandbox/scripts/"
           cd "$sandbox"
           # Mirror publish.yml's package rename without modifying the checkout.
           tar -xzf "$tarball"
