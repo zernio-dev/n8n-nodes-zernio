@@ -2,6 +2,9 @@
 const assert = require("node:assert/strict");
 const { before, describe, test } = require("node:test");
 const path = require("node:path");
+const fs = require("node:fs");
+const { spawnSync } = require("node:child_process");
+const { convertWorkflow } = require("../scripts/convert-zernio.cjs");
 const { ExecuteContext, PackageDirectoryLoader, RoutingNode } = require("n8n-core");
 const { Expression, NodeHelpers, Workflow } = require("n8n-workflow");
 const { Tournament } = require("@n8n/tournament");
@@ -56,6 +59,22 @@ async function executeList(workflow, node, credential, reference, baseURL) {
   assert.deepEqual(output[0].map((item) => item.json), baseURL === v1 ? [body] : profiles);
 }
 
+test("the offline converter writes a separate copy and refuses overwrites", (t) => {
+  const dir = fs.mkdtempSync(path.join(__dirname, "conversion-"));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const src = path.join(dir, "source.json");
+  const dest = path.join(dir, "converted.json");
+  const run = () => spawnSync(process.execPath, [require.resolve("../scripts/convert-zernio.cjs"), src, dest]);
+  const input = [{ nodes: [{ type: "n8n-nodes-zernio.zernio", typeVersion: 1 }] }];
+  fs.writeFileSync(src, JSON.stringify(input));
+  assert.equal(run().status, 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(dest)), [{ nodes: [{ type: "n8n-nodes-zernio.late", typeVersion: 1.1 }] }]);
+  assert.deepEqual(JSON.parse(fs.readFileSync(src)), input);
+  fs.writeFileSync(dest, "existing file");
+  assert.equal(run().status, 1);
+  assert.equal(fs.readFileSync(dest, "utf8"), "existing file");
+});
+
 for (const packageName of ["n8n-nodes-zernio", "n8n-nodes-late"]) {
   describe(packageName, () => {
     const loader = new PackageDirectoryLoader(
@@ -75,52 +94,64 @@ for (const packageName of ["n8n-nodes-zernio", "n8n-nodes-late"]) {
       },
     };
 
-    test("editor metadata exposes one default and retains hidden Late v1", () => {
-      const current = nodeTypes.getByNameAndVersion(`${packageName}.zernio`).description;
+    test("the package registers one action, including hidden nodes", () => {
+      assert.deepEqual(loader.packageJson.n8n.nodes, ["dist/nodes/Late/Late.node.js"]);
+      assert.deepEqual(loader.loadedNodes.map((node) => node.name), ["late"]);
+      assert.throws(() => loader.getNode("zernio"), { name: "UnrecognizedNodeTypeError" });
+    });
+
+    test("the picker defaults to Zernio v3 under the verified type", () => {
+      const current = nodeTypes.getByNameAndVersion(`${packageName}.late`).description;
       assert.equal(current.version, 3);
       assert.equal(current.defaultVersion, current.version);
       const descriptions = JSON.parse(JSON.stringify(loader.types.nodes));
       const visible = descriptions.filter(
         (d) => !d.hidden && d.version === (d.defaultVersion ?? d.version),
       );
-      assert.deepEqual(visible.map((d) => d.name), ["zernio"]);
-      assert.equal(descriptions.find((d) => d.name === "late")?.hidden, true);
+      assert.deepEqual(visible.map((d) => [d.name, d.displayName]), [["late", "Zernio"]]);
+      assert.equal(descriptions.find((d) => d.version === 1)?.hidden, true);
+    });
+
+    test("conversion is scoped to the saved type and fails on unknown versions", () => {
+      const other = { type: "other.zernio", typeVersion: 1 };
+      const tool = { type: `${packageName}.zernioTool`, typeVersion: 3 };
+      const input = { nodes: [other, tool], connections: {} };
+      const result = convertWorkflow(input);
+      assert.deepEqual(result.nodes, [other, { ...tool, type: `${packageName}.lateTool` }]);
+      assert.deepEqual(convertWorkflow(result), result);
+      assert.throws(() => convertWorkflow({ nodes: [{ ...tool, typeVersion: 4 }] }), /Unsupported/);
     });
 
     for (const [name, typeVersion, credential, resource, baseURL] of fixtures) {
-      test(`${name} v${typeVersion} loads and executes with saved ${credential}`, async () => {
-        const type = `${packageName}.${name}`;
+      test(`${name} v${typeVersion} executes with saved ${credential}`, async () => {
         const reference = { id: "fixture-id", name: "Fixture" };
-        // Simulate adding the current action from the picker. Use the actual
-        // default and only select authentication explicitly for legacy credentials.
-        const version = typeVersion === 3
-          ? nodeTypes.getByNameAndVersion(type).description.version
-          : typeVersion;
-        const useLegacy = version === 3 && credential === "lateApi";
-        const workflow = new Workflow({
-          nodeTypes,
-          connections: {},
-          nodes: [{
-            id: "fixture-node",
-            name: "List profiles",
-            position: [0, 0],
-            type,
-            typeVersion: version,
-            parameters: {
-              resource,
-              operation: "list",
-              ...(useLegacy ? { authentication: credential } : {}),
-              ...(typeVersion === 1 ? { includeOverLimit: true } : { returnAll: false, limit: 27 }),
-            },
-            credentials: { [credential]: { ...reference } },
-          }],
-        });
-
+        const useLegacy = typeVersion === 3 && credential === "lateApi";
+        const saved = {
+          id: "fixture-node",
+          name: "List profiles",
+          position: [0, 0],
+          type: `${packageName}.${name}`,
+          typeVersion,
+          parameters: {
+            resource,
+            operation: "list",
+            ...(useLegacy ? { authentication: credential } : {}),
+            ...(typeVersion === 1 ? { includeOverLimit: true } : { returnAll: false, limit: 27 }),
+          },
+          credentials: { [credential]: { ...reference } },
+        };
+        const input = { nodes: [saved], connections: {} };
+        // Verified workflows must run in place. Only .zernio exports need conversion.
+        const converted = name === "late" ? input : convertWorkflow(input);
+        const version = name === "zernio" && typeVersion === 1 ? 1.1 : typeVersion;
+        const type = `${packageName}.late`;
+        assert.deepEqual(converted.nodes, [{ ...saved, type, typeVersion: version }]);
+        const workflow = new Workflow({ nodeTypes, ...converted });
         const node = workflow.getNode("List profiles");
         assert.equal(node.type, type);
-        assert.equal(node.typeVersion, typeVersion);
+        assert.equal(node.typeVersion, version);
         const { description, methods } = nodeTypes.getByNameAndVersion(node.type, node.typeVersion);
-        assert.equal(description.version, typeVersion);
+        assert.equal(description.version, version);
         assert.equal(node.parameters.resource, resource);
         assert.equal(node.parameters.operation, "list");
         if (typeVersion === 3) assert.equal(node.parameters.authentication, credential);

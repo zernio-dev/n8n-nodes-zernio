@@ -1,46 +1,29 @@
-import type { INodeType, INodeTypeDescription } from "n8n-workflow";
-import { NodeConnectionTypes } from "n8n-workflow";
-import {
-  buildZernioLoadOptions,
-  ZERNIO_NODE_DESCRIPTION,
-  zernioProperties,
-  zernioRequestDefaults,
-} from "../Zernio/ZernioDescription";
+import type { INodeTypeBaseDescription, IVersionedNodeType } from "n8n-workflow";
+import { VersionedNodeType } from "n8n-workflow";
+import { ZERNIO_NODE_DESCRIPTION } from "../Zernio/ZernioDescription";
+import { ZernioV1 } from "../Zernio/v1/ZernioV1";
+import { ZernioV2 } from "../Zernio/v2/ZernioV2";
+import { ZernioV3 } from "../Zernio/v3/ZernioV3";
 
-/**
- * Legacy node type kept for backward compatibility.
- *
- * Zernio was formerly called Late, and versions <= 0.9.x shipped this node with
- * the internal type name "late" (n8n-nodes-zernio.late) and the "lateApi"
- * credential. n8n stores that type name in every saved workflow, so it stays
- * registered here. It is hidden from the nodes panel: new workflows use the
- * "Zernio" node (n8n-nodes-zernio.zernio) with the "zernioApi" credential.
- */
-export class Late implements INodeType {
-  methods = buildZernioLoadOptions("lateApi");
-
-  description: INodeTypeDescription = {
-    displayName: "Zernio (Legacy)",
-    name: "late",
-    icon: { light: "file:../../icons/zernio.svg", dark: "file:../../icons/zernio.svg" },
-    hidden: true,
-    group: ["transform"],
-    version: 1,
-    description: ZERNIO_NODE_DESCRIPTION,
-    subtitle: '={{$parameter["resource"] + ": " + $parameter["operation"]}}',
-    defaults: {
-      name: "Zernio",
-    },
-    usableAsTool: true,
-    inputs: [NodeConnectionTypes.Main],
-    outputs: [NodeConnectionTypes.Main],
-    credentials: [
-      {
-        name: "lateApi",
-        required: true,
-      },
-    ],
-    requestDefaults: zernioRequestDefaults,
-    properties: zernioProperties,
-  };
+// The verified 0.7.1 package saved "late" in workflows, even with the Zernio
+// display name. n8n looks up this name before it selects a node version.
+export class Late extends VersionedNodeType {
+  constructor() {
+    const baseDescription: INodeTypeBaseDescription = {
+      displayName: "Zernio",
+      name: "late",
+      icon: { light: "file:../../icons/zernio.svg", dark: "file:../../icons/zernio.svg" },
+      group: ["transform"],
+      description: ZERNIO_NODE_DESCRIPTION,
+      defaultVersion: 3,
+    };
+    const nodeVersions: IVersionedNodeType["nodeVersions"] = {
+      1: new ZernioV1(baseDescription, 1),
+      // Converted .zernio v1 actions use the same API with a different credential.
+      1.1: new ZernioV1(baseDescription, 1.1),
+      2: new ZernioV2(baseDescription),
+      3: new ZernioV3(baseDescription),
+    };
+    super(nodeVersions, baseDescription);
+  }
 }
