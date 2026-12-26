@@ -120,7 +120,25 @@ Node v2 and v3 share the same resources. In workflow JSON, use singular names su
 
 ### Send conversions on node v3
 
-Use **API Request** with `POST /tracking/events`. Set `profileId` and an `events` array in the JSON body. Each event needs `eventName`, `eventTime` (Unix seconds), `eventId` and `user`. Reuse the browser's event ID for the same conversion. A `202` response normally means delivery is queued.
+Use a credential with ads access and a profile with a forwarding rule for the event. Choose **API Request → Call**, set **Method** to `POST` and **Path** to `/tracking/events`. Paste this into **Body (JSON)**.
+
+```json
+{
+  "profileId": "your-profile-id",
+  "events": [
+    {
+      "eventName": "Purchase",
+      "eventTime": 1798329600,
+      "eventId": "order-123",
+      "user": { "externalId": "your-user-id" }
+    }
+  ]
+}
+```
+
+Replace the sample values with your profile’s `id`, the event name, the time it happened in Unix seconds, a unique event ID and the user’s details. If a browser pixel also reports this conversion, use the same event ID in both places.
+
+The node sends the required `Idempotency-Key` automatically. To retry the same request, set **Idempotency Key** to the same value on each attempt. By default, the API responds with `202`. Check `queuedDestinations` for the number of destinations queued for delivery and `warnings` for any issues.
 
 <details>
 <summary>Existing node v1 workflows only · API v1 operations and examples</summary>
@@ -255,6 +273,8 @@ Use **API Request** with `POST /tracking/events`. Set `profileId` and an `events
 
 ### Platform-Specific Settings
 
+These examples show parts of the API v1 post body. In the node, select the platform and account and fill in the corresponding post fields.
+
 #### Twitter/X Threads
 Create multi-tweet threads:
 
@@ -377,18 +397,22 @@ Create multi-post threads on Bluesky:
 
 ### Media Upload
 
-Upload files before using in posts:
+For a saved **Media → Upload** node, select **Manual (Base64 Data)** and replace `base64_encoded_data` with the file contents encoded as base64.
 
 ```json
 {
   "resource": "media",
   "operation": "upload",
-  "files": [
-    {
-      "filename": "image.jpg",
-      "data": "base64_encoded_data"
-    }
-  ]
+  "inputMode": "manual",
+  "files": {
+    "items": [
+      {
+        "filename": "image.jpg",
+        "mimeType": "image/jpeg",
+        "data": "base64_encoded_data"
+      }
+    ]
+  }
 }
 ```
 
@@ -411,6 +435,7 @@ Set up webhooks to receive real-time notifications:
 {
   "resource": "webhooks",
   "operation": "create",
+  "name": "Post updates",
   "url": "https://your-server.com/webhook",
   "events": ["post.published", "post.failed"]
 }
@@ -424,7 +449,7 @@ Available webhook events:
 
 ### Send Conversions
 
-The **Conversions > Send Conversion** operation sends one conversion (a purchase, lead, sign-up...) to `POST /v1/events`. Zernio forwards it to every ad platform destination saved for the profile (Meta, Google Ads, TikTok, LinkedIn and more) and returns each destination's outcome. It needs the Ads add-on and at least one saved destination.
+The **Conversions > Send Conversion** operation sends one conversion (a purchase, lead, sign-up...) to `POST /v1/events`. You need ads access and a saved destination for the profile. Zernio forwards the event to matching destinations. The v1 node can send the event without showing the API response in its output.
 
 - **Profile ID** and **Event Name** are required. Pick a standard name (Purchase, Lead, Complete Registration, Subscribe, Start Trial, Schedule, Contact) or **Custom**.
 - **User Data**: send plain values (email, phone, names, external ID, IP, user agent, click IDs such as fbc, fbp, gclid, ttclid, li_fat_id). Zernio hashes them for each platform; never hash them yourself.
