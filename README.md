@@ -273,7 +273,7 @@ The node sends the required `Idempotency-Key` automatically. To retry the same r
 
 ### Platform-Specific Settings
 
-These examples show parts of the API v1 post body. In the node, select the platform and account and fill in the corresponding post fields.
+These JSON fragments show parts of the API v1 post body. They are for reference when checking a request. The v1 node exposes only some of these settings in its form.
 
 #### Twitter/X Threads
 Create multi-tweet threads:
@@ -318,8 +318,7 @@ Post to Instagram Stories:
 
 #### TikTok Privacy, Photo Carousel and Disclosure Settings
 
-Control TikTok privacy plus optional PHOTO carousel media type (with background
-music), commercial content disclosure, and AIGC labeling:
+This photo carousel uses a privacy level available to the account, recommended music and a disclosure for the creator’s own brand.
 
 ```json
 {
@@ -328,26 +327,21 @@ music), commercial content disclosure, and AIGC labeling:
       "platform": "tiktok",
       "accountId": "tiktok_account_123",
       "platformSpecificData": {
-        "tiktokSettings": {
-          "privacy_level": "PUBLIC_TO_EVERYONE",
-          "allow_comment": true,
-          "allow_duet": true,
-          "allow_stitch": true,
-          "media_type": "PHOTO",
-          "auto_add_music": true,
-          "commercial_content_type": "brand_organic",
-          "is_brand_organic_post": true,
-          "video_made_with_ai": false
-        }
+        "privacyLevel": "PUBLIC_TO_EVERYONE",
+        "allowComment": true,
+        "allowDuet": true,
+        "allowStitch": true,
+        "mediaType": "photo",
+        "autoAddMusic": true,
+        "commercialContentType": "brand_organic",
+        "isBrandOrganicPost": true
       }
     }
   ]
 }
 ```
 
-PHOTO carousel posts require `media_type: "PHOTO"` and support `auto_add_music`
-to attach TikTok-recommended background music. Brand and AIGC disclosures are
-optional but required by TikTok policy when applicable.
+Saved v1 nodes send these options in the top-level `tiktokSettings` field using names such as `media_type: "PHOTO"` and `auto_add_music`. Keep those settings in existing workflows. For video posts, use the AI disclosure setting (`videoMadeWithAi` in the API) when applicable.
 
 #### YouTube Settings
 Add custom thumbnails and first comments:
