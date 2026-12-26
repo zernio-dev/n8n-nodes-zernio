@@ -118,6 +118,13 @@ Node v2 and v3 share the same resources. In workflow JSON, use singular names su
 - Fields not shown in the form go in **Additional Body (JSON)**.
 - A v2 error stops the node with the API's message, and its `code`, issues and `requestId` in the description.
 
+### Send conversions on node v3
+
+Use **API Request** with `POST /tracking/events`. Set `profileId` and an `events` array in the JSON body. Each event needs `eventName`, `eventTime` (Unix seconds), `eventId` and `user`. Reuse the browser's event ID for the same conversion. A `202` response normally means delivery is queued.
+
+<details>
+<summary>Existing node v1 workflows only · API v1 operations and examples</summary>
+
 ## Supported Operations (node version 1)
 
 ### Profiles
@@ -435,6 +442,8 @@ The **Conversions > Send Conversion** operation sends one conversion (a purchase
   "additionalFields": { "value": 49.9, "currency": "USD", "eventId": "order_1234" }
 }
 ```
+
+</details>
 
 ## Platform Requirements
 
